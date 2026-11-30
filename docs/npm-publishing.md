@@ -26,6 +26,10 @@ Since there is no variable or substitution mechanism in `package.json`, every pa
 
 The workflow resets the checkout before building the zip, so build output and `node_modules` stay out of it.
 
+## Package size
+
+npm answers an oversized upload with HTTP 413 (seen at 333.5 MB). No official limit is published; stay well under ~300 MB packed, which matters for the `java-lsp`/`spring-lsp` packages and their vendored tarballs.
+
 ## Bootstrapping a brand-new package
 
 A package's *first-ever* publish can't go through this workflow — npm Trusted Publishing is configured on an existing package's Settings page on npmjs.com, so the package has to exist first via a real account login (`npm login` + `npm publish` by hand) before that binding can even be created. Every package listed above has already been through that bootstrap once.

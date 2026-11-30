@@ -1,5 +1,5 @@
 // Requires a live MySQL instance - the docker/ sandbox's `mysql` compose
-// service (see notes.md's "MySQL test instance" section), started
+// service (see notes.md's "Database test instances" section), started
 // separately as a shared fixture. Not mockable: exercises the real mysql2
 // round-trip.
 // Lives here (not under tests/) so Node's module resolution finds this

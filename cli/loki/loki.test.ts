@@ -1,5 +1,5 @@
 // Requires a live Loki instance reachable via LOKI_BASE_URL - the docker/
-// sandbox's `loki` compose service (see notes.md's "Loki test instance"
+// sandbox's `loki` compose service (see notes.md's "Database test instances"
 // section), a shared fixture started separately. Not mockable: exercises the
 // real Loki HTTP query API round-trip. Lives here (not under tests/) so Node's
 // module resolution finds this package's own node_modules - run via

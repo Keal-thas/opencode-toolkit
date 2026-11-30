@@ -86,6 +86,6 @@ For the repo's own checkout, `npm install && npm run build` in this directory, t
 
 ## Status
 
-`oracle.test.ts` runs against a real Oracle instance in the docker sandbox (see `docker/notes.md`, "Oracle test instance"), running the built command the way an agent would: CSV output and quoting, a trailing semicolon, `$`, quotes and a backslash arriving untouched, a `V$` view through a quoted heredoc, an argument refused, a 50000-row result coming back whole, `| head` closing the pipe early, duplicate column names, dates/CLOB/BLOB/RAW as text, `ORACLE_DEFAULT_SCHEMA`, `INSERT`/`UPDATE`/`DELETE` refused with nothing changed, an Oracle error passed through untouched, usage errors, bad credentials, and a missing or broken config file.
+`oracle.test.ts` runs against a real Oracle instance in the docker sandbox (see `docker/notes.md`, "Database test instances"), running the built command the way an agent would: CSV output and quoting, a trailing semicolon, `$`, quotes and a backslash arriving untouched, a `V$` view through a quoted heredoc, an argument refused, a 50000-row result coming back whole, `| head` closing the pipe early, duplicate column names, dates/CLOB/BLOB/RAW as text, `ORACLE_DEFAULT_SCHEMA`, `INSERT`/`UPDATE`/`DELETE` refused with nothing changed, an Oracle error passed through untouched, usage errors, bad credentials, and a missing or broken config file.
 
 Known, not covered: DDL goes through (see Design), and a TIMESTAMP loses anything finer than milliseconds.

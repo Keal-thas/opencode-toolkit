@@ -46,6 +46,6 @@ Published as `@kealthas-dev/opencode-mysql-query`. `npm install -g @kealthas-dev
 
 ## Status
 
-`mysql.test.ts` runs against a real MySQL instance in the docker sandbox (see `docker/notes.md`, "MySQL test instance"), running the built command the way an agent would: CSV output and quoting, a 50000-row result coming back whole, `| head` closing the pipe early, duplicate column names, dates/big integers/binary/JSON as text, `$`, backticks and a backslash arriving untouched, `INSERT`/`UPDATE`/`DELETE` refused with nothing changed, a MySQL error passed through untouched, a statement with no result set, usage errors, bad credentials, and a missing or broken config file.
+`mysql.test.ts` runs against a real MySQL instance in the docker sandbox (see `docker/notes.md`, "Database test instances"), running the built command the way an agent would: CSV output and quoting, a 50000-row result coming back whole, `| head` closing the pipe early, duplicate column names, dates/big integers/binary/JSON as text, `$`, backticks and a backslash arriving untouched, `INSERT`/`UPDATE`/`DELETE` refused with nothing changed, a MySQL error passed through untouched, a statement with no result set, usage errors, bad credentials, and a missing or broken config file.
 
 Known, not covered: DDL goes through (see Design).
