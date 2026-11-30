@@ -47,14 +47,14 @@ Check whether `$CONFIG_DIR/opencode.jsonc` or `$CONFIG_DIR/opencode.json` alread
   cp "$SRC_DIR/deploy/opencode.jsonc.example" "$CONFIG_DIR/opencode.jsonc"
   ```
 
-- **If one already exists** (most likely — your provider is probably already configured there): read it, then merge the example's `update`, `permissions`, `agents` and `mcp.servers` keys into it. Do not remove existing provider config. Two things in an old file do need changing: convert v1 keys (`agent`, `permission`, `provider`, `plugin`, `mcp.<name>`) to the v2 shape ([migration guide](docs/opencode-docs-reference/migrate-v1.mdx)), and remove every `@kealthas-dev/*` plugin entry that is not listed in [plugins/README.md](plugins/README.md), along with a `review-gate` agent and a `review_verdict` permission if present. `permissions` is an ordered list where the last matching rule wins, so append to an existing list rather than replacing it.
+- **If one already exists** (most likely — your provider is probably already configured there): read it, then merge the example's `update`, `permissions`, `policies`, `agents` and `mcp.servers` keys into it. Do not remove existing provider config. Two things in an old file do need changing: convert v1 keys (`agent`, `permission`, `provider`, `plugin`, `mcp.<name>`) to the v2 shape ([migration guide](docs/opencode-docs-reference/migrate-v1.mdx)), and remove every `@kealthas-dev/*` plugin entry that is not listed in [plugins/README.md](plugins/README.md), along with a `review-gate` agent and a `review_verdict` permission if present. `permissions` is an ordered list where the last matching rule wins, so append to an existing list rather than replacing it.
 
 What the example sets:
 
 - `build`, `plan` and `general` use `system-prompt.txt` as their system prompt.
 - `verifier` is an independent, read-only reviewer. The main agent can call it as a subagent after a non-trivial change. It gets no edit or web tools and reads the git evidence itself: only the exact git commands listed (status, diff, log) run without asking, so anything else (a test command, say) asks for permission first. Keep that list to exact commands: a wildcard such as `git diff*` also matches `git diff --output=file`. In a headless `opencode run` a command that asks is rejected.
 - Access outside the project asks first (`external_directory`).
-- Deleting, renaming and moving files through the shell (`rm`, `rmdir`, `mv`, `git rm`, `git mv`, `git clean`) is refused, matching what `system-prompt.txt` tells the model. This catches the usual commands, not every way of doing it. A side effect: a command opencode cannot analyze (`eval`, broken quoting) fails outright instead of asking.
+- Deleting, renaming and moving files through the shell (`rm`, `rmdir`, `mv`, `git rm`, `git mv`, `git clean`) is refused, matching what `system-prompt.txt` tells the model. Agent rules, project config and "Allow always" cannot lift a policy. It guards against slips and is not a security boundary: these are refused when written directly (also inside `&&`, `if` or `$(...)`), while `/bin/rm`, `env rm`, `eval`, `bash -c`, `xargs rm`, `find -delete` or a script still delete.
 - Code Mode (the `execute` tool) is off, as are the built-in tools that only matter through it, which keeps every request much smaller.
 - `update` is `disable`: this machine cannot reach the update check, so upgrade by hand (step 14).
 
@@ -218,7 +218,7 @@ Per-server specifics:
 | | java-lsp (step 8) | spring-lsp (step 9) |
 |---|---|---|
 | Package | `@kealthas-dev/opencode-mcp-java-lsp` | `@kealthas-dev/opencode-mcp-spring-lsp` |
-| Prerequisites | `python3` + JDK 21+ `java` on `PATH`, separate from whatever JDK the analyzed project targets — neither confirmed present on the actual target machine yet | JDK 21+ `java` on `PATH` (no `python3` needed), and Maven (`mvn`) on `PATH` for a Maven project (see step 9) |
+| Prerequisites | `python3` + JDK 21+ `java` on `PATH`, separate from whatever JDK the analyzed project targets — install whichever is missing | JDK 21+ `java` on `PATH` (no `python3` needed), and Maven (`mvn`) on `PATH` for a Maven project (see step 9) |
 | Config env var | `JAVA_LSP_CONFIG_ENV` | `SPRING_LSP_CONFIG_ENV` |
 | Config file keys | `JAVA_LSP_WORKSPACE_ROOT` (project to analyze), `JDTLS_DATA_DIR` (jdtls's own index storage — a scratch dir, not the project root) — both required | `SPRING_LSP_WORKSPACE_ROOT` (project to analyze, required) |
 | Default port / override key | `8092` / `JAVA_LSP_MCP_PORT` | `8093` / `SPRING_LSP_MCP_PORT` |

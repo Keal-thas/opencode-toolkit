@@ -23,14 +23,16 @@
     { "action": "execute", "resource": "*", "effect": "deny" },
     { "action": "automation_*", "resource": "*", "effect": "deny" },
     { "action": "generate_*", "resource": "*", "effect": "deny" },
-    { "action": "opencode_*", "resource": "*", "effect": "deny" },
-    // system-prompt.txt forbids deleting, renaming and moving files; these refuse the usual commands. Best effort: a script can still do it.
-    { "action": "shell", "resource": "rm *", "effect": "deny" },
-    { "action": "shell", "resource": "rmdir *", "effect": "deny" },
-    { "action": "shell", "resource": "mv *", "effect": "deny" },
-    { "action": "shell", "resource": "git rm *", "effect": "deny" },
-    { "action": "shell", "resource": "git mv *", "effect": "deny" },
-    { "action": "shell", "resource": "git clean *", "effect": "deny" }
+    { "action": "opencode_*", "resource": "*", "effect": "deny" }
+  ],
+  // system-prompt.txt forbids deleting, renaming and moving files; these refuse those commands when written directly. A policy outranks agent rules, project config and "Allow always". A guard against slips, not a boundary: "bash -c", "xargs rm" or "find -delete" get through.
+  "policies": [
+    { "action": "tool.use", "resource": "shell:rm *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:rmdir *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:mv *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git rm *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git mv *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git clean *", "effect": "deny" }
   ],
   "agents": {
     "build": {
