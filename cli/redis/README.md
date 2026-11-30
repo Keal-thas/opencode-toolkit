@@ -1,6 +1,6 @@
 # redis
 
-Redis for the agent as a command, `opencode-redis-query`, which reads one Redis command from stdin, connects straight to Redis, runs it and prints the reply. Written in TypeScript (one file, `src/cli.ts`, with the npm `redis` client), compiled to `dist/`. There is no server to run and no Python: an earlier version used the official `redis-mcp-server` PyPI package, which needed `uv`, only spoke stdio and ignored `REDIS_HOST`/`REDIS_PORT`. It is the same shape as [`oracle`](../oracle/README.md), whose README has the reasoning (why a command and not an MCP tool, why only a heredoc, why exit 0 or 1).
+Redis for the agent as a command, `opencode-redis-query`, which reads one Redis command from stdin, connects straight to Redis, runs it and prints the reply. Written in TypeScript (one file, `src/cli.ts`, with the npm `redis` client), compiled to `dist/`. There is no server to run and no Python. It is the same shape as [`oracle`](../oracle/README.md), whose README has the reasoning (why a command and not an MCP tool, why only a heredoc, why exit 0 or 1).
 
 ## Usage
 

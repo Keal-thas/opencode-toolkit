@@ -1,6 +1,6 @@
 # Setup instructions (for an agent to execute)
 
-Configure the local opencode installation on this machine to use a custom system prompt instead of the built-in default. Environment: git-bash on Windows, no public internet — an internal npm registry works for downloads (e.g. steps 6-10), but not for publishing anything. Step 12 needs PyPI instead (a different registry) — confirmed reachable too, see `docs/deployment-environment.md`. The repo arrives as the zip attached to the latest [GitHub Release](https://github.com/Keal-thas/opencode-toolkit/releases/latest), extracted into one plain directory; step 0 just needs to find it. Don't `git clone` or fetch anything else over the network. Run each step's commands yourself, in order, and don't skip the verification step.
+Configure the local opencode installation on this machine to use a custom system prompt instead of the built-in default. Environment: git-bash on Windows, no public internet — an internal npm registry works for downloads (steps 6-12), but not for publishing anything. The repo arrives as the zip attached to the latest [GitHub Release](https://github.com/Keal-thas/opencode-toolkit/releases/latest), extracted into one plain directory; step 0 just needs to find it. Don't `git clone` or fetch anything else over the network. Run each step's commands yourself, in order, and don't skip the verification step.
 
 ## 0. Find the opencode config directory and the extracted source
 
@@ -95,7 +95,7 @@ To enable one, add it to the `plugins` list:
 
 ## Steps 6, 7, 10, 12: the query commands
 
-Steps 6, 7, 10 and 12 (`oracle`, `loki`, `mysql`, `redis`) each install one command, published as a real npm package under `@kealthas-dev/opencode-<name>-query`. They are commands, not MCP servers: the agent runs them with its `shell` tool, which lets it pipe, cut and redirect the output instead of taking every row into its context. So there is nothing to start and leave running, no port, and no `mcp` entry in `opencode.json`; `deploy/system-prompt.txt`'s `# Databases` section is what tells the model they exist. Each takes no arguments: the query goes on stdin, in a heredoc with a quoted delimiter.
+Steps 6, 7, 10 and 12 (`oracle`, `loki`, `mysql`, `redis`) each install one command, published as a real npm package under `@kealthas-dev/opencode-<name>-query`. They are commands, not MCP servers: the agent runs them with its `shell` tool, which lets it pipe, cut and redirect the output instead of taking every row into its context. So there is nothing to start and leave running, no port, and no `mcp` entry in `opencode.json` (remove an `oracle`, `loki`, `mysql` or `redis` server entry left in an existing one); `deploy/system-prompt.txt`'s `# Databases` section is what tells the model they exist. Each takes no arguments: the query goes on stdin, in a heredoc with a quoted delimiter.
 
 1. Install globally via the internal npm registry (see this doc's intro for why that registry, not public npm, resolves this) — same mechanism that already makes the `opencode` command itself work on this machine. This puts the command on `PATH` (its name is in the table). If `npm install` unexpectedly fails, report it rather than working around by guessing at a substitute package or how to fix the environment.
 2. Each reads its connection settings from a file, not raw environment variables (see the relevant README's Configuration section). The file's *location* is fixed, not an arbitrary path: with no `<X>_CONFIG_ENV` env var set (see the table for the exact name) it is read from `~/.config/kealthas-dev/opencode-<name>-query/config.json`; setting `<X>_CONFIG_ENV=prod` reads `config-prod.json` instead, for multi-environment setups. It is read on every run, so editing it needs nothing restarted.
@@ -432,7 +432,7 @@ DBSIZE
 REDIS
 ```
 
-It should print a number. Nothing goes into `opencode.json` for Redis: there is no `mcp` entry, and `deploy/system-prompt.txt`'s `# Databases` section already tells the model about the command. It needs no `uv` or Python: an earlier setup used the official `redis-mcp-server` PyPI package through `uvx`, and a `redis` entry left over from that in `opencode.json` should be removed.
+It should print a number. Nothing goes into `opencode.json` for Redis: there is no `mcp` entry, and `deploy/system-prompt.txt`'s `# Databases` section already tells the model about the command.
 
 ## 13. Verify
 
