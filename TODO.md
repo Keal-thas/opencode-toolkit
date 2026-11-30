@@ -2,6 +2,8 @@
 
 Concrete, actionable follow-up work for this repo — things that should actually get done. Remove an item once it's done instead of leaving it checked off.
 
+- **Migrate the whole repo to opencode v2.** Sandbox, deployment config, setup docs and tests first; the plugins are low priority because none is in use. The checklist is [docs/opencode-v2-migration.md](docs/opencode-v2-migration.md). Other items below were written against v1, so check them there before acting on one.
+
 - **Docs pass, what is left.**
   - Read SETUP.md and every subpackage README end to end against the real source. Only grep-level checks and the new `tests/unit/docs-consistency.test.mjs` have been done; reading is what catches a doc that never absorbed a new behavior.
   - `docs/deployment-environment.md` still carries dated "confirmed … chat" asides; keep the facts and any rationale, drop the dates and who said it.

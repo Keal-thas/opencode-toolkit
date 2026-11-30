@@ -17,6 +17,7 @@ Single-person project used across multiple machines — these preferences are gi
 
 - **Prefer the simplest correct design over the smallest diff, including discarding existing work — especially when a platform/library already provides a mechanism natively, don't hand-roll it.**
 - **No backward-compatibility constraint — breaking changes are fine.** Don't add compat shims, feature flags, or legacy fallbacks just to avoid one. Extends to the packages this repo publishes to public registries (npm, etc., see [docs/npm-publishing.md](docs/npm-publishing.md)): only `latest` is looked at or maintained, so publish/bump versions freely without worrying about older-version deprecation ceremony or preserving behavior for anyone pinned to an old version (confirmed 2026-09-26, Franco).
+- **Follow the latest opencode, never pin it.** Install and depend on `latest` for opencode and its packages; Franco keeps every machine on the newest release, and freshness wins over compatibility.
 
 ### Docs & writing style
 
