@@ -27,6 +27,11 @@ test("deploy/opencode.jsonc.example wires the memory MCP server as a local, enab
   assert.notEqual(server?.disabled, true);
 });
 
+test("deploy/system-prompt.txt carries the harness rules opencode's own prompt would have given", async () => {
+  const custom = await readFile(join(repoRoot, "deploy", "system-prompt.txt"), "utf-8");
+  for (const tag of ["<system-update>", "<background-result>"]) assert.ok(custom.includes(tag), `missing ${tag}`);
+});
+
 test("every MCP server in the example lists its tools directly (codemode off)", async () => {
   const raw = await readFile(join(repoRoot, "deploy", "opencode.jsonc.example"), "utf-8");
   for (const [name, server] of Object.entries(parseJsonc(raw).mcp.servers)) {

@@ -19,6 +19,8 @@ Debugging and verification findings that do not follow from reading the code, as
 - **opencode sends a separate title-generator request before the real one**, so a fake provider that counts requests mis-attributes them. Decide by what the request contains, such as whether it offers tools.
 - **Driving `opencode run` from a test:** close the child's stdin (it is read as part of the prompt), set `PWD` as well as the working directory, and redirect `HOME`, `USERPROFILE` and the `XDG_*` directories. `tests/integration/lib/harness.mjs` is the place for this.
 - **Shell deny rules only match the command as written.** `rm`, also inside `&&`, `if` or `$(...)`, is refused; `/bin/rm`, `env rm`, `eval`, `bash -c`, `xargs rm`, `find -delete` and `$var` delete anyway, whether the rule is in `permissions` or `policies`. The upstream permissions page says a deny rule makes `eval` fail; on 2.4.3 it ran.
+- **A custom `system` drops opencode's whole prompt**, per-model variants included, harness rules and all.
+- **`opencode_worktree_remove` is gated by the `edit` permission**, so denying `opencode_*` does not hide it (read from the 2.4.3 source; removal not tried). Only the prompt forbids it.
 
 ## Windows
 

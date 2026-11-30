@@ -39,11 +39,11 @@ An agent's `system` setting replaces opencode's built-in prompt for that agent. 
 
 ### Why system-prompt.txt looks the way it does
 
-It is written for a professional user, so the hand-holding tone and few-shot examples of upstream's `default.txt` are stripped. Four things from upstream are kept on purpose:
+It is written for a professional user: short, with no hand-holding or few-shot examples. Because it replaces opencode's prompt entirely, including any per-model one, it has to carry what that prompt would have:
 
-- Never invent or guess a URL.
-- Explain a non-trivial or state-changing command before running it.
-- Don't take actions beyond what was asked.
-- Delegate broad, open-ended exploration to a subagent. Upstream says this "to reduce context usage"; a plain "prefer grep/glob" gives the model no prompt-level reason to ever spawn a subagent.
+- The harness rules: `<system-update>` and `<background-result>` messages are not the user speaking. Without them a model can take a background result for an instruction.
+- Treating unfamiliar files and changes as the user's work.
 
-The first three are safety and quality guardrails, not hand-holding.
+Guardrails kept on purpose: never invent or guess a URL; say what a command reaching beyond the task does before running it; don't act beyond what was asked; report failures and unchecked work as such; and never work around a refused command. Delegating broad exploration to a subagent is spelled out because a plain "prefer grep/glob" gives the model no reason to ever spawn one.
+
+When upgrading opencode, compare `packages/core/src/session/runner/prompt/system.txt` upstream for new harness rules.
