@@ -29,17 +29,17 @@ omo and slim both run their agent loop inside opencode and both ship a lot that 
 | Mechanism | Source | Decision |
 |---|---|---|
 | Repeated identical tool call guard | slim `tool-loop-guard` | taken: [`plugins/loop-guard`](../plugins/loop-guard/README.md) |
-| Guessed absolute path repair, and a clear error for a missing search path | slim `absolute-path-rescue`, `search-path-guard` | taken: [`plugins/path-guard`](../plugins/path-guard/README.md) |
+| Guessed absolute path repair, and a clear error for a missing search path | slim `absolute-path-rescue`, `search-path-guard` | not needed: opencode reports a missing path itself |
 | Ask several seats in parallel, then synthesize with a tool-less agent | slim `council` | tried, removed: seats of one model differ only by prompt, so they would agree for the same reasons |
 | Typed submission as the only way model output enters a state machine | `opencode-rgr-loop` | later, see below |
 | Write receipts plus a completion gate | slim `deepwork-guard` | later |
 | Hash-anchored edits that reject stale lines | omo `hashline-core` | later |
 | Event-sourced node state with a fingerprinted definition | omo `mass-ulw` | later |
 | Binding a verifier's verdict to a state change | omo ulw-execute (the reviewer flips the checkbox) | later; the `verifier` agent in `deploy/opencode.jsonc.example` already produces the independent verdict |
-| Tool-call JSON error reminder | slim `json-error-recovery` | not taken: whether opencode surfaces malformed arguments through `tool.execute.after` was not verified, and it already returns an error for them |
+| Tool-call JSON error reminder | slim `json-error-recovery` | not taken: opencode already returns an error for malformed arguments |
 | Frontend agent, observer, panes, marketplace, update checker, model fallback chain, team mode, memory sidecar | both | not needed |
 
-## Specifications for the plugins taken
+## Specification for the plugin taken
 
 Each plugin is its own npm package with no runtime dependency beyond what it needs, per [design-philosophy.md](design-philosophy.md). Thresholds are constants at the top of the file, not configuration.
 
@@ -47,19 +47,11 @@ Each plugin is its own npm package with no runtime dependency beyond what it nee
 
 A small model's commonest failure is calling the same tool with the same arguments over and over.
 
-- Fingerprint a call as the tool name plus its arguments serialized with sorted keys. Per session, track the last fingerprint and a run counter that advances only when the next call has the same fingerprint and byte-identical output. Anything different resets the counter, so a legitimate re-read after the file changed is never counted.
-- At 3 identical runs, append a notice to the tool output telling the model to stop and change approach.
-- At 5, refuse the next identical call by throwing from `tool.execute.before`, only for the read-only search and read tools (`read`, `grep`, `glob`). A refusal can only follow a run already confirmed identical, so overlapping parallel calls cannot trip it early.
-- A failing call never reaches `tool.execute.after`, so runs are counted in `tool.execute.before` and a failing read repeated forever is refused too.
-- A new user message resets the session; `task` is exempt.
-
-### path-guard
-
-Small models drop segments from absolute paths (`/home/u/Work/Project` for `/home/u/Work/Parent/Child/Project`) and the call then fails before the tool runs.
-
-- For `read` (`filePath`), `glob` and `grep` (`path`): if the argument is an absolute path that does not exist, is not already inside the workspace, and contains no `.` or `..` segment, find the longest contiguous suffix of the workspace path that occurs in it. If it occurs exactly once and workspace plus the full remaining tail exists, rewrite the argument to that path. Otherwise leave the call alone. It never invents a path and never trims the tail.
-- The repair logic takes the `path` module as a parameter so the Windows flavor, the deployment target, is tested on Linux.
-- `grep` with a search path that does not exist silently searches the whole workspace and `glob` fails with a bare `ripgrep execution failed`, so both get an error naming the path. `read` already says `File not found`.
+- Fingerprint a call as the tool name plus its arguments serialized with sorted keys. Per session, track the last fingerprint and a run counter that advances only when the next call has the same fingerprint and an identical result. Anything different resets the counter, so a legitimate re-read after the file changed is never counted.
+- At 3 identical runs, append a notice to the tool result telling the model to stop and change approach.
+- At 5, refuse the next identical call by throwing from the tool `execute.before` hook, only for the read-only search and read tools (`read`, `grep`, `glob`). A refusal can only follow a run already confirmed identical, so overlapping parallel calls cannot trip it early.
+- Runs are counted before the call, so a failing read repeated forever is refused too.
+- A new user message resets the session; `subagent` is exempt.
 
 ## Designs for later
 

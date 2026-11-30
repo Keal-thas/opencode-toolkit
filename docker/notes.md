@@ -45,21 +45,11 @@ Runs as `dev` (uid/gid 1000 by default, overridable via the `UID`/`GID` build ar
 
 ## Plugin loading
 
-Every plugin under `plugins/` is a published npm package (`@kealthas-dev/opencode-<name>`), referenced in `opencode.jsonc`'s `plugin` array by bare name — no version, no path, no `file:` spec (this sandbox's generated config loads none; the plugins are exercised by their own tests). opencode installs it itself into `~/.cache/opencode/packages/<name>@latest/` on first use — confirmed a genuine `npm install`, not Bun, despite `docs/opencode-docs-reference/plugins.mdx`'s claim (undocumented opencode behavior; re-verify after bumping the pinned version). Nothing here persists across containers (see "What actually persists" above), so this happens fresh on every start and needs real outbound network access. Packaging each plugin this way (rather than as a raw `.ts` file under opencode's local-plugin directory) gives each one its own dependency tree instead of sharing one via a single `$CONFIG_DIR/package.json`.
-
-A misspelled or not-yet-published package name fails silently: `opencode debug config` still exits 0 and shows a `plugin_origins` entry for the spec, but `~/.cache/opencode/packages/<name>@latest/` ends up empty instead of populated — no reliable way to tell "installed fine" from "silently failed" from that output alone. The real check is the plugin's runtime effect (for `hook-logger`, files appearing under `~/opencode-hook-output/` after `opencode run` — SETUP.md step 13) or the cache directory's contents.
-
-## Provider API keys — loaded from `~/.keys`, never in .zshrc or the repo
-
-`docker-compose.yml` bind-mounts `${HOME}/.keys` read-only to `/home/dev/.keys`. `entrypoint.sh` reads specific files from there into env vars (e.g. `DEEPSEEK_API_KEY` from `~/.keys/.deepseek-key`) before dropping to the `dev` user — scoped to that container's process tree only, nothing persisted to the Mac's shell environment or written into this repo. An already-set `DEEPSEEK_API_KEY` in the invoking shell still wins, for a one-off override.
-
-To add a key for another provider: drop a file in `~/.keys/` (`chmod 700` the directory itself — a plain no-exec directory silently blocks all access, including your own `ls`), then add one `if [ -f ... ]; then export ...; fi` block to `entrypoint.sh` following the existing DeepSeek one.
-
-Claude never reads these key files' contents directly (only checks filenames/lengths) and never writes a real key into any file — a hard rule, independent of how low-stakes the key is claimed to be.
+Every plugin under `plugins/` is a published npm package (`@kealthas-dev/opencode-<name>`), listed in `opencode.jsonc`'s `plugins` as `<package>@latest`; opencode installs it itself and caches it. The sandbox's generated config loads none: `tests/integration/plugins.test.mjs` loads them from the repo as local directories, which resolve through each package's `exports`. `opencode plugin list` shows what loaded; right after the background service starts it can still be empty. Installing from npm needs outbound network access, and nothing persists across containers (see "What actually persists" above).
 
 ## opencode version
 
-The image always installs the newest `opencode-ai` (`@latest` in the `Dockerfile`), and `docker-compose.yml` builds it with `no_cache: true` so every `docker/dev.sh build` (which `tests/run-all.sh` runs first) fetches whatever is current, Chromium and the rest included. The price is a full rebuild each time; the gain is no version to look up or bump.
+The image always installs the newest `@opencode/cli` (`@latest` in the `Dockerfile`), and `docker-compose.yml` builds it with `no_cache: true` so every `docker/dev.sh build` (which `tests/run-all.sh` runs first) fetches whatever is current, Chromium and the rest included. The price is a full rebuild each time; the gain is no version to look up or bump.
 
 ## Base image Node version
 
@@ -67,7 +57,7 @@ The image always installs the newest `opencode-ai` (`@latest` in the `Dockerfile
 
 ## Oracle test instance, for exercising cli/oracle/
 
-Lives in its own compose file/project, `docker/docker-compose.oracle.yml` (fixed project name `opencode-toolkit-oracle`), separate from `docker-compose.yml`'s per-worktree one — it's a genuinely shared, read-mostly test fixture, not per-worktree state, and would be forced into per-worktree isolation if it stayed in the same file (see "Per-worktree isolation" above) — and it has to stay a singleton because one `oracle` instance uses ~2 GiB RAM (measured), so a copy per worktree would exhaust memory. `oracle` (image `gvenzl/oracle-free`, version pinned via `ORACLE_FREE_VERSION` in `docker/.env`, same reasoning as `OPENCODE_VERSION`) gives `cli/oracle/` a real Oracle instance to test against.
+Lives in its own compose file/project, `docker/docker-compose.oracle.yml` (fixed project name `opencode-toolkit-oracle`), separate from `docker-compose.yml`'s per-worktree one — it's a genuinely shared, read-mostly test fixture, not per-worktree state, and would be forced into per-worktree isolation if it stayed in the same file (see "Per-worktree isolation" above) — and it has to stay a singleton because one `oracle` instance uses ~2 GiB RAM (measured), so a copy per worktree would exhaust memory. `oracle` (image `gvenzl/oracle-free`, version pinned via `ORACLE_FREE_VERSION` in `docker/.env` so a rebuild reproduces the same fixture) gives `cli/oracle/` a real Oracle instance to test against.
 
 Start it manually — it's a machine-wide fixture independent of the per-worktree sandbox, so it stays up across worktrees and `run --rm` sessions:
 
@@ -81,7 +71,7 @@ Reachable from `opencode-dev` as `oracle:1521/FREEPDB1` via Compose service-name
 
 ## Loki test instance, for exercising cli/loki/
 
-Same shared-fixture shape as the Oracle section above: its own compose file/project, `docker/docker-compose.loki.yml` (fixed project name `opencode-toolkit-loki`), separate from `docker-compose.yml`'s per-worktree one. `loki` (image `grafana/loki`, version pinned via `LOKI_VERSION` in `docker/.env`, same reasoning as `OPENCODE_VERSION`/`ORACLE_FREE_VERSION` — pins the *sandbox's test instance* only, not a requirement `cli/loki/src/server.ts` itself imposes, since the Loki HTTP query API it calls has been stable across 2.x/3.x) gives `cli/loki/` a real Loki instance to test against. Runs with its stock default config (`auth_enabled: false`, filesystem storage) — no mounted config file needed, confirmed by reading the image's real upstream `cmd/loki/loki-docker-config.yaml` rather than assumed.
+Same shared-fixture shape as the Oracle section above: its own compose file/project, `docker/docker-compose.loki.yml` (fixed project name `opencode-toolkit-loki`), separate from `docker-compose.yml`'s per-worktree one. `loki` (image `grafana/loki`, version pinned via `LOKI_VERSION` in `docker/.env`, same reasoning as `ORACLE_FREE_VERSION` — pins the *sandbox's test instance* only, not a requirement `cli/loki/src/server.ts` itself imposes, since the Loki HTTP query API it calls has been stable across 2.x/3.x) gives `cli/loki/` a real Loki instance to test against. Runs with its stock default config (`auth_enabled: false`, filesystem storage) — no mounted config file needed, confirmed by reading the image's real upstream `cmd/loki/loki-docker-config.yaml` rather than assumed.
 
 Start it manually, same as `oracle`:
 
@@ -97,7 +87,7 @@ Reachable from `opencode-dev` as `loki:3100`, same `external: true` shared-netwo
 
 ## MySQL test instance, for exercising cli/mysql/
 
-Same shared-fixture shape as the Oracle/Loki sections above: its own compose file/project, `docker/docker-compose.mysql.yml` (fixed project name `opencode-toolkit-mysql`), separate from `docker-compose.yml`'s per-worktree one. `mysql` (official `mysql` image, version pinned via `MYSQL_VERSION` in `docker/.env`, same reasoning as `OPENCODE_VERSION`/`ORACLE_FREE_VERSION`) gives `cli/mysql/` a real MySQL instance to test against. Setting `MYSQL_ROOT_PASSWORD`/`MYSQL_DATABASE`/`MYSQL_USER`/`MYSQL_PASSWORD` together is the official image's own convention for auto-creating an app user with full privileges on that one database at first init — no custom init script needed, unlike a restricted read-only grant (that's `cli/mysql/README.md`'s "Recommended read-only account" section, a production deployment concern verified by hand against this same image, not something the test fixture itself needs).
+Same shared-fixture shape as the Oracle/Loki sections above: its own compose file/project, `docker/docker-compose.mysql.yml` (fixed project name `opencode-toolkit-mysql`), separate from `docker-compose.yml`'s per-worktree one. `mysql` (official `mysql` image, version pinned via `MYSQL_VERSION` in `docker/.env`, same reasoning as `ORACLE_FREE_VERSION`) gives `cli/mysql/` a real MySQL instance to test against. Setting `MYSQL_ROOT_PASSWORD`/`MYSQL_DATABASE`/`MYSQL_USER`/`MYSQL_PASSWORD` together is the official image's own convention for auto-creating an app user with full privileges on that one database at first init — no custom init script needed, unlike a restricted read-only grant (that's `cli/mysql/README.md`'s "Recommended read-only account" section, a production deployment concern verified by hand against this same image, not something the test fixture itself needs).
 
 Start it manually, same as `oracle`/`loki`:
 
@@ -127,8 +117,8 @@ Reachable from `opencode-dev` as `redis:6379`, same `external: true` shared-netw
 
 ## Verifying the system-prompt override actually works
 
-**Automatic now, not a manual step.** `entrypoint.sh` (re)generates `~/.config/opencode/opencode.jsonc` fresh on every container start — `agent.build/plan/general.prompt` wired to `/home/dev/project/deploy/system-prompt.txt` (the bind-mounted, live file) and no plugins. There's no config volume to hand-edit anymore.
+`entrypoint.sh` (re)generates `~/.config/opencode/opencode.jsonc` on every container start: `agents.build`/`plan`/`general.system` wired to `/home/dev/project/deploy/system-prompt.txt` (the bind-mounted, live file) and no plugins.
 
-Automated end-to-end in `../tests/integration/docker-prompt-override.test.sh` (run via `../tests/run-all.sh`) — launches its own disposable container (via plain `docker run`, not `docker/dev.sh`, since it's testing the container's own startup path directly) and asserts `opencode debug config` resolves `agent.*.prompt` to `system-prompt.txt`'s exact content.
+`../tests/integration/docker-prompt-override.test.sh` (run via `../tests/run-all.sh`) checks it end to end: it launches its own disposable container (plain `docker run`, not `docker/dev.sh`, since it tests the container's own startup path) and asserts `opencode debug agents` reports `system-prompt.txt`'s exact content as each of those agents' `system`.
 
-To reproduce by hand inside an interactive `docker/dev.sh run --rm opencode-dev` session, just run `opencode debug config` directly — the config is already there, generated by the entrypoint before your shell even started.
+To reproduce by hand inside an interactive `docker/dev.sh run --rm opencode-dev` session, just run `opencode debug agents` directly — the config is already there, generated by the entrypoint before your shell even started.

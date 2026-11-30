@@ -11,9 +11,8 @@
 # published tarball regardless of local .gitignore state. This also sidesteps
 # npm's default packing rule of falling back to .gitignore when there's no
 # files/.npmignore, which would otherwise silently drop
-# docs/opencode-docs-reference/ and deploy/models-dev-snapshot.json - both
-# intentionally gitignored-but-tracked and both things the offline machine
-# actually needs.
+# docs/opencode-docs-reference/ - intentionally gitignored-but-tracked, and
+# something the offline machine actually needs.
 #
 # Requires you to already be logged in (`npm login`) with publish rights on
 # the @kealthas-dev scope, and HEAD to be tagged: the v* tag is the version

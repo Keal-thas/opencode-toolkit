@@ -2,7 +2,7 @@
 FROM node:22-bookworm
 
 # Always the newest opencode; the compose file builds this image with no_cache so a rebuild picks up a new release.
-RUN npm install -g opencode-ai@latest
+RUN npm install -g --allow-scripts=@opencode/cli @opencode/cli@latest
 
 # @playwright/mcp + a real headless Chromium, installed the same way
 # mcp-servers/playwright/README.md documents for a real deployment

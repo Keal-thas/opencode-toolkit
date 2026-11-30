@@ -1,14 +1,15 @@
 import { appendFile, mkdir } from "node:fs/promises";
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
-import type { Plugin } from "@opencode-ai/plugin";
+import type { Plugin } from "@opencode/plugin";
 
-const outDir = join(homedir(), "opencode-hook-output");
+// Header values that carry credentials are never written to disk.
+const SECRET_HEADER = /authorization|api-?key|token|cookie|secret/i;
 
 function safeStringify(value: unknown): string {
   const seen = new WeakSet<object>();
-  return JSON.stringify(value, (_key, val) => {
+  return JSON.stringify(value, (key, val) => {
+    if (typeof val === "string" && SECRET_HEADER.test(key)) return "[redacted]";
     if (typeof val === "object" && val !== null) {
       if (seen.has(val)) return "[Circular]";
       seen.add(val);
@@ -18,41 +19,46 @@ function safeStringify(value: unknown): string {
   });
 }
 
-async function logEvent(name: string, payload: Record<string, unknown>) {
-  const file = join(outDir, `${name}.jsonl`);
-  const line = safeStringify({ ts: new Date().toISOString(), ...payload }) + "\n";
+async function log(name: string, payload: unknown) {
+  const dir = join(homedir(), "opencode-hook-output");
   try {
-    if (!existsSync(outDir)) await mkdir(outDir, { recursive: true });
-    await appendFile(file, line);
-  } catch (e) {
-    // silently fail, never block opencode over logging
+    const line = safeStringify({ ts: new Date().toISOString(), payload }) + "\n";
+    await mkdir(dir, { recursive: true });
+    await appendFile(join(dir, `${name}.jsonl`), line);
+  } catch {
+    // never block opencode over logging
   }
 }
 
-export const HookLogger: Plugin = async () => {
-  return {
-    event: async ({ event }) => logEvent("event", { event }),
-    config: async (input) => logEvent("config", { input }),
-    "chat.message": async (input, output) => logEvent("chat.message", { input, output }),
-    "chat.params": async (input, output) => logEvent("chat.params", { input, output }),
-    "chat.headers": async (input, output) => logEvent("chat.headers", { input, output }),
-    "permission.ask": async (input, output) => logEvent("permission.ask", { input, output }),
-    "command.execute.before": async (input, output) => logEvent("command.execute.before", { input, output }),
-    "tool.execute.before": async (input, output) => logEvent("tool.execute.before", { input, output }),
-    "tool.execute.after": async (input, output) => logEvent("tool.execute.after", { input, output }),
-    "shell.env": async (input, output) => logEvent("shell.env", { input, output }),
-    "experimental.chat.messages.transform": async (input, output) =>
-      logEvent("experimental.chat.messages.transform", { input, output }),
-    "experimental.chat.system.transform": async (input, output) =>
-      logEvent("experimental.chat.system.transform", { input, output }),
-    "experimental.provider.small_model": async (input, output) =>
-      logEvent("experimental.provider.small_model", { input, output }),
-    "experimental.session.compacting": async (input, output) =>
-      logEvent("experimental.session.compacting", { input, output }),
-    "experimental.compaction.autocontinue": async (input, output) =>
-      logEvent("experimental.compaction.autocontinue", { input, output }),
-    "experimental.text.complete": async (input, output) =>
-      logEvent("experimental.text.complete", { input, output }),
-    "tool.definition": async (input, output) => logEvent("tool.definition", { input, output }),
-  };
+const SESSION_HOOKS = ["prompt", "context", "compaction", "generate", "title", "model.request", "retry", "fork"] as const;
+
+const plugin: Plugin.Plugin = {
+  id: "kealthas-dev.hook-logger",
+  async setup(ctx) {
+    for (const name of SESSION_HOOKS) {
+      await ctx.session.hook(name, (event) => log(`session.${name}`, event));
+    }
+    // The wire request: what the model server really receives, after every transform.
+    await ctx.session.hook("http.request", async (event) => {
+      const { request, ...rest } = event;
+      const body = await request.clone().text().catch(() => undefined);
+      await log("session.http.request", { ...rest, method: request.method, url: request.url, headers: Object.fromEntries(request.headers), body });
+    });
+    // Status only: reading the body here would hold up the stream.
+    await ctx.session.hook("http.response", (event) =>
+      log("session.http.response", { sessionID: event.sessionID, kind: event.kind, status: event.response.status }),
+    );
+    await ctx.tool.hook("execute.before", (event) => log("tool.execute.before", event));
+    await ctx.tool.hook("execute.after", (event) => log("tool.execute.after", event));
+    await ctx.shell.hook("create.before", ({ env, ...event }) => log("shell.create.before", { ...event, envNames: Object.keys(env) }));
+    await ctx.permission.hook("evaluate", (event) => log("permission.evaluate", event));
+
+    const controller = new AbortController();
+    void (async () => {
+      for await (const event of ctx.event.subscribe({ signal: controller.signal })) await log("event", event);
+    })().catch(() => {});
+    return () => controller.abort();
+  },
 };
+
+export default plugin;

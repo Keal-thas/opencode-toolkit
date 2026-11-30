@@ -3,18 +3,17 @@ set -e
 
 # Regenerate opencode's config fresh on every start - the container's
 # writable layer resets on every `--rm`, so nothing else would populate
-# this file. Mirrors SETUP.md steps 1/2/4: build/plan/general point at
-# the bind-mounted deploy/system-prompt.txt, so host edits show up
-# without a rebuild. The diagnostic plugin loads from the published npm
-# package by bare name - opencode installs it fresh each container
-# start (see notes.md's "Plugin loading" section).
+# this file. Mirrors the agents in deploy/opencode.jsonc.example:
+# build/plan/general point at the bind-mounted deploy/system-prompt.txt,
+# so host edits show up without a rebuild. No plugins are loaded here.
 cat > /home/dev/.config/opencode/opencode.jsonc <<'EOF'
 {
   "$schema": "https://opencode.ai/config.json",
-  "agent": {
-    "build": { "prompt": "{file:/home/dev/project/deploy/system-prompt.txt}" },
-    "plan": { "prompt": "{file:/home/dev/project/deploy/system-prompt.txt}" },
-    "general": { "prompt": "{file:/home/dev/project/deploy/system-prompt.txt}" }
+  "update": "disable",
+  "agents": {
+    "build": { "system": "{file:/home/dev/project/deploy/system-prompt.txt}" },
+    "plan": { "system": "{file:/home/dev/project/deploy/system-prompt.txt}" },
+    "general": { "system": "{file:/home/dev/project/deploy/system-prompt.txt}" }
   }
 }
 EOF

@@ -1,6 +1,6 @@
 # cli
 
-One directory per command the agent runs with `bash` to reach a database or log store. Each connects straight to its backend, with no server of its own and no MCP tool; each README has that command's usage, design and setup. The reason these are commands and not MCP servers is in [docs/design-philosophy.md](../docs/design-philosophy.md).
+One directory per command the agent runs with its `shell` tool to reach a database or log store. Each connects straight to its backend, with no server of its own and no MCP tool; each README has that command's usage, design and setup. The reason these are commands and not MCP servers is in [docs/design-philosophy.md](../docs/design-philosophy.md).
 
 This table is the one list of commands; other docs link here instead of repeating it.
 

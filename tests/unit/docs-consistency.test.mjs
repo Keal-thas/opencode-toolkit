@@ -94,7 +94,7 @@ test("every cli directory is in release.yml's package loop, and no cli command i
   const config = JSON.parse(raw.replace(/^\s*\/\/.*$/gm, ""));
   for (const name of subdirs("cli")) {
     assert.ok(published.has(`cli/${name}`), `cli/${name} is not in release.yml's loop`);
-    assert.equal(config.mcp?.[name], undefined, `mcp.${name} should not exist: it is a command`);
+    assert.equal(config.mcp?.servers?.[name], undefined, `mcp.servers.${name} should not exist: it is a command`);
   }
 });
 
@@ -104,15 +104,15 @@ test("'In deploy/opencode.jsonc.example' columns match the example config", () =
 
   for (const row of tableRows("mcp-servers/README.md")) {
     const name = rowName(row[0]);
-    const entry = config.mcp?.[name];
-    const actual = entry ? (entry.enabled ? "enabled" : "disabled") : "not wired";
+    const entry = config.mcp?.servers?.[name];
+    const actual = entry ? (entry.disabled ? "disabled" : "enabled") : "not wired";
     assert.equal(row[4], actual, `mcp.${name}`);
     if (entry) assert.equal(row[3], entry.type, `mcp.${name}.type`);
   }
 
   for (const row of tableRows("plugins/README.md")) {
     const name = rowName(row[0]);
-    const pkg = `"@kealthas-dev/opencode-${name}"`;
+    const pkg = `"@kealthas-dev/opencode-${name}@latest"`;
     const active = raw.split("\n").some((l) => l.includes(pkg) && !l.trim().startsWith("//"));
     const commented = raw.split("\n").some((l) => l.includes(pkg) && l.trim().startsWith("//"));
     const actual = active ? "enabled" : commented ? "commented out (opt-in)" : "no";

@@ -55,8 +55,10 @@ npm test
 
 ```json
 "mcp": {
-  "java-lsp": { "type": "remote", "url": "http://localhost:8092/mcp", "enabled": true },
-  "spring-lsp": { "type": "remote", "url": "http://localhost:8093/mcp", "enabled": true }
+  "servers": {
+    "java-lsp": { "type": "remote", "url": "http://localhost:8092/mcp", "codemode": false },
+    "spring-lsp": { "type": "remote", "url": "http://localhost:8093/mcp", "codemode": false }
+  }
 }
 ```
 

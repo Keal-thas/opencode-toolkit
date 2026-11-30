@@ -31,7 +31,7 @@ IMAGE="opencode-toolkit-dev:latest"
 if ! OUTPUT="$(docker run --rm \
   -v "$REPO_ROOT:/home/dev/project:ro" \
   "$IMAGE" \
-  opencode debug config)"; then
+  opencode debug agents --standalone)"; then
   echo "FAIL: could not run $IMAGE. Build it first:"
   echo "  docker/dev.sh build"
   exit 1
@@ -45,15 +45,15 @@ check() {
   local resolved
   resolved="$(printf '%s' "$OUTPUT" | python3 -c "
 import json, sys
-data = json.load(sys.stdin)
-print(data['agent']['$agent']['prompt'])
+agents = {a['id']: a for a in json.load(sys.stdin)}
+print(agents['$agent']['system'])
 ")"
   if [[ "$resolved" != "$CUSTOM_PROMPT" ]]; then
-    echo "FAIL: agent.$agent.prompt does not match deploy/system-prompt.txt verbatim"
+    echo "FAIL: agent $agent: system does not match deploy/system-prompt.txt verbatim"
     fail=1
   fi
   if [[ "$resolved" == *"interactive CLI tool that helps users with software engineering tasks"* ]]; then
-    echo "FAIL: agent.$agent.prompt still looks like the untouched upstream default"
+    echo "FAIL: agent $agent: system still looks like the untouched upstream default"
     fail=1
   fi
 }
@@ -63,10 +63,10 @@ check plan
 check general
 
 if [[ "$fail" -eq 0 ]]; then
-  echo "PASS: docker sandbox resolves build/plan/general prompts to deploy/system-prompt.txt"
+  echo "PASS: docker sandbox resolves build/plan/general system prompts to deploy/system-prompt.txt"
   exit 0
 else
-  echo "--- opencode debug config output ---"
+  echo "--- opencode debug agents output ---"
   printf '%s\n' "$OUTPUT"
   exit 1
 fi

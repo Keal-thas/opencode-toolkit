@@ -1,21 +1,20 @@
 # llm-review-gate
 
-Gates `bash` tool calls behind an LLM safety review. Before a command runs it is sent to a hidden, throwaway opencode session that answers ALLOW or BLOCK; this sits on top of opencode's own permission config, it does not replace it.
+Gates `shell` tool calls behind an LLM safety review. Before a command runs, a model is asked for ALLOW or BLOCK; this sits on top of opencode's own permission config, it does not replace it.
 
 - Package: `@kealthas-dev/opencode-llm-review-gate`, source `llm-review-gate.ts`.
-- **Opt-in.** The plugin line is commented out in `deploy/opencode.jsonc.example` because it adds a hidden model call before every `bash` command and can block commands. Uncomment it to enable (SETUP.md step 5).
-- Fails closed: a review error or timeout blocks the command (`FAIL_OPEN_ON_ERROR = false` in the source).
-- Never reviews its own review session's calls, so there is no recursion.
+- **Opt-in.** Commented out in `deploy/opencode.jsonc.example` because it adds a model call before every `shell` command and can block commands. SETUP.md step 5.
+- Fails closed: a review that errors, times out (30 s) or answers neither ALLOW nor BLOCK blocks the command.
+- The session's own model reviews. To use another one, give the plugin entry an option: `{ "package": "@kealthas-dev/opencode-llm-review-gate@latest", "options": { "model": "provider/model" } }`.
+- Every verdict is appended to `~/opencode-hook-output/llm-review.jsonl`.
 
 ## Why it is built this way
 
-- **A dedicated `review-gate` agent** (defined in `deploy/opencode.jsonc.example`, no `prompt` override, every tool denied except `review_verdict`). A per-request `system` field is appended after an agent's configured `prompt`, not substituted for it (checked against opencode's `packages/opencode/src/session/llm/request.ts`). Without a dedicated agent the reviewer would inherit the full coding-agent persona from `system-prompt.txt` and answer with chat or tool calls instead of a verdict.
-- **One throwaway session per review**, created right before the prompt and deleted right after. A session is a stateful conversation; reusing one would grow its history by a command-and-verdict turn per review, inflating context and cost and contradicting the "judge this one command in isolation" framing. `session.create`/`session.delete` are metadata calls, not model calls.
-- **The verdict is a real function call.** The plugin registers a `review_verdict(allow, reason?)` tool; `execute()` stores the arguments keyed by the review's session ID and `review()` reads them back after `session.prompt()` resolves. Plugin-registered tools are visible to every agent, so `deploy/opencode.jsonc.example` denies it globally and allows it only for `review-gate`. If the model never calls it, `review()` falls back to parsing ALLOW/BLOCK from the text.
-- It is the only plugin with a runtime dependency (`zod`, for the tool's argument schema); the others import only types.
+- **In the tool hook, not the permission hook.** `execute.before` sees the command exactly as the model wrote it, redirects included, while the permission rules see what opencode's shell scanner extracts. Throwing blocks the call, and the model is told why.
+- **A bare generation call** (`ctx.experimental.generate.text`): no session, no history and no tools, so the reviewer judges one command in isolation and cannot trigger itself. The API is marked experimental upstream, so check this plugin first after an opencode upgrade.
 
 ## Tests and limits
 
-- `tests/unit/llm-review-gate.test.mjs` drives it with a fake opencode client: both verdict paths and their precedence, skipped non-bash tools, the recursion guard, fail-closed behavior, the `review-gate` agent name, the tool name matching the permission config, one session per review. This covers the plugin's decision logic, not opencode's real dispatch.
-- That throwing inside `tool.execute.before` really stops the tool is checked against a live server in `tests/capability-probes/hooks.probe.mjs`.
-- Not verified against the real Qwen model: whether it reliably calls `review_verdict` rather than falling back to text.
+- `tests/unit/llm-review-gate.test.mjs` drives it with a fake context: verdicts, model selection, fail-closed behavior, other tools skipped.
+- `tests/integration/plugins.test.mjs` proves in a real opencode with a fake model that an allowed command runs and a blocked one does not.
+- Not verified against the real Qwen model: whether it reliably answers in the one-line format.
