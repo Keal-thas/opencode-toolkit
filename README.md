@@ -4,7 +4,7 @@ A workspace for building on top of `opencode` (the CLI coding agent): a system-p
 
 The target machine is Windows + git-bash with no general internet access, only an internal npm mirror for packages. The repo reaches it as the zip attached to the latest [GitHub Release](https://github.com/Keal-thas/opencode-toolkit/releases/latest); deployment works from the extracted copy.
 
-- [SETUP.md](SETUP.md) — the deployment steps, written to be handed to an agent and executed one by one. [SETUP.zh.md](SETUP.zh.md) is the same steps at a glance, in Chinese.
+- [SETUP.md](SETUP.md) — the deployment steps, written to be handed to an agent and executed one by one.
 - This README — what each part is and why it looks the way it does.
 - [CLAUDE.md](CLAUDE.md) — how to work on the repo. [TODO.md](TODO.md) — what is next.
 
@@ -19,7 +19,6 @@ The target machine is Windows + git-bash with no general internet access, only a
 | `docker/` | Local sandbox for exercising the prompt, plugins and servers against a real opencode install without touching your own config — [docker/notes.md](docker/notes.md) |
 | `tests/` | `./tests/run-all.sh` is the entry point — [tests/README.md](tests/README.md) |
 | `docs/` | Reference notes, design notes, lessons learned, and a local mirror of opencode's own docs; [docs/generated-files.md](docs/generated-files.md) lists every generated or vendored file |
-| `memory/` | Git-tracked project memory |
 | `scripts/` | Release and maintenance scripts |
 
 ## System-prompt override
@@ -30,7 +29,7 @@ opencode replaces the system prompt it sends to a model through its own config; 
 
 - `system-prompt.txt` — the replacement prompt. Also carries a `# Memory` policy section for the memory MCP server.
 - `verifier-prompt.txt` — the prompt of the read-only `verifier` agent, an independent reviewer of the current changes; the main agent can call it as a subagent. Its permissions deny edits and web access, and let only a fixed list of exact read-only git commands run without asking; any other command asks first.
-- `opencode.jsonc.example` — wires `system-prompt.txt` in, wires the MCP servers listed in [mcp-servers/README.md](mcp-servers/README.md), lists the plugins of [plugins/README.md](plugins/README.md) commented out, and defines the read-only `verifier` agent. Each MCP server still needs its own process started or its credentials supplied per SETUP.md before it works; disable in `opencode.json` whichever ones are not wanted.
+- `opencode.jsonc.example` — wires `system-prompt.txt` in, refuses the shell commands that delete or move files, wires the MCP servers listed in [mcp-servers/README.md](mcp-servers/README.md), lists the plugins of [plugins/README.md](plugins/README.md) commented out, and defines the read-only `verifier` agent. Each MCP server still needs its own process started or its credentials supplied per SETUP.md before it works; disable in `opencode.json` whichever ones are not wanted.
 
 ### How the override works
 

@@ -54,6 +54,7 @@ What the example sets:
 - `build`, `plan` and `general` use `system-prompt.txt` as their system prompt.
 - `verifier` is an independent, read-only reviewer. The main agent can call it as a subagent after a non-trivial change. It gets no edit or web tools and reads the git evidence itself: only the exact git commands listed (status, diff, log) run without asking, so anything else (a test command, say) asks for permission first. Keep that list to exact commands: a wildcard such as `git diff*` also matches `git diff --output=file`. In a headless `opencode run` a command that asks is rejected.
 - Access outside the project asks first (`external_directory`).
+- Deleting, renaming and moving files through the shell (`rm`, `rmdir`, `mv`, `git rm`, `git mv`, `git clean`) is refused, matching what `system-prompt.txt` tells the model. This catches the usual commands, not every way of doing it. A side effect: a command opencode cannot analyze (`eval`, broken quoting) fails outright instead of asking.
 - Code Mode (the `execute` tool) is off, as are the built-in tools that only matter through it, which keeps every request much smaller.
 - `update` is `disable`: this machine cannot reach the update check, so upgrade by hand (step 14).
 
@@ -79,18 +80,16 @@ opencode plugin list
 
 Each working plugin appears with its ID and version. Right after the background service starts the list can still be empty, so run it again after a few seconds. If a plugin stays missing, look for its name in the log under the `log` directory of `opencode debug paths`.
 
-## 5. Plugins (all opt-in)
+## 5. Plugins (opt-in)
 
-The prompt override needs no plugin. Each plugin in `plugins/` is its own npm package, and `deploy/opencode.jsonc.example` lists them all commented out:
+The prompt override needs no plugin. Each plugin in `plugins/` is its own npm package, and `deploy/opencode.jsonc.example` lists it commented out:
 
 - `@kealthas-dev/opencode-hook-logger` — logs plugin hooks and server events as JSONL under `~/opencode-hook-output/`, including each request sent to the model. The logs contain your prompts and file contents.
-- `@kealthas-dev/opencode-llm-review-gate` — asks a model to review every `shell` command before it runs, and blocks it unless the answer is ALLOW. A review that errors or times out blocks too. It adds a model call per command.
-- `@kealthas-dev/opencode-loop-guard` — warns, then refuses, a model that keeps calling the same tool with the same arguments. Its thresholds are untested against this machine's model.
 
-To enable one, add it to the `plugins` list:
+To enable it, add it to the `plugins` list:
 
 ```json
-"plugins": ["@kealthas-dev/opencode-loop-guard@latest"]
+"plugins": ["@kealthas-dev/opencode-hook-logger@latest"]
 ```
 
 ## Steps 6, 7, 10, 12: the query commands
@@ -369,7 +368,7 @@ echo "$MEMORY_FILE_PATH"
 
 `deploy/system-prompt.txt`'s `# Memory` section already tells the model when to use this tool (checked at session start, durable facts only) — no extra `AGENTS.md` instructions needed on top of what step 1 already copied in.
 
-This knowledge graph will contain whatever the model decides is worth remembering about the user/project over time — unlike this repo's own git-tracked `memory/`, `$CONFIG_DIR/memory.jsonl` is local machine state, not backed up or version-controlled by anything in this repo. If that's not the durability/privacy tradeoff wanted here, that's a real open decision, not something to guess at — flag it back rather than silently changing where the file lives.
+This knowledge graph will contain whatever the model decides is worth remembering about the user/project over time, and `$CONFIG_DIR/memory.jsonl` is local machine state, not backed up or version-controlled by anything in this repo. If that's not the durability/privacy tradeoff wanted here, that's a real open decision, not something to guess at — flag it back rather than silently changing where the file lives.
 
 ## 12. Add the Redis command
 
@@ -411,6 +410,14 @@ It should print a number.
 
 ## 13. Verify
 
+Run the check script from the extracted source and keep its output for the report. It checks the version, the installed prompt, the MCP servers, each installed query command (including non-ASCII text), and that the model answers and can call the shell tool:
+
+```bash
+"$SRC_DIR/scripts/target-check.sh" <your-provider>/<your-model>
+```
+
+To look closer, or if a check fails:
+
 Run a trivial request against your actual local model:
 
 ```bash
@@ -448,6 +455,7 @@ This path is not yet confirmed on this machine; report what happens. Stopping th
 State plainly, as a checklist:
 
 - Did `opencode.json` already exist (merged) or get created fresh (copied)?
+- The full output of `scripts/target-check.sh` (step 13), with anything private removed.
 - Did step 13 confirm the custom prompt is actually being sent? If not, what did the output look like instead?
 - Which plugins did `opencode plugin list` show, if any were enabled?
 - Did steps 6-12's `npm install` succeed against the internal registry, and did each command's check print what the step says it should? For steps 8/9: were `python3`/JDK 21+ `java` already present, or did they need manually transferring in (see step 8's note)?

@@ -10,7 +10,11 @@ permissions:
   id-token: write # for npm trusted publishing (OIDC) - see CLAUDE.md's "Whole-repo npm publish" entry
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   release:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout (full history, including .git)
@@ -36,7 +40,7 @@ jobs:
           # only source of truth (see docs/npm-publishing.md). The "already
           # published?" check makes a workflow re-run for the same tag safe
           # (e.g. after the release step below fails transiently).
-          for dir in plugins/hook-logger plugins/llm-review-gate plugins/loop-guard mcp-servers/java-lsp mcp-servers/spring-lsp cli/oracle cli/loki cli/mysql cli/redis; do
+          for dir in plugins/hook-logger mcp-servers/java-lsp mcp-servers/spring-lsp cli/oracle cli/loki cli/mysql cli/redis; do
             name=$(node -p "require('./$dir/package.json').name")
             if npm view "$name@$VERSION" version >/dev/null 2>&1; then
               echo "$name@$VERSION already published, skipping"
