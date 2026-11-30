@@ -19,6 +19,13 @@ Background facts about the upstream project, the target machine, and the model t
 
 The target machine's model server exposes an **OpenAI-compatible API** — relevant for the `providers` block in `opencode.json`; opencode supports OpenAI-compatible providers natively.
 
+## The work done there
+
+- Java backend development: Spring projects built with Maven on JDK 8, in IntelliJ IDEA. A JDK 21 beside it runs the language servers.
+- Windows 10, Node 20 or newer.
+- Databases: Oracle mostly, MySQL and Redis besides. Loki is reachable only through Grafana.
+- Expect antivirus software that may block executables bundled in packages.
+
 ## The model: Qwen3.6-35B-A3B
 
 Real, released 2026-04-16, Apache 2.0, sparse MoE — postdates the knowledge cutoff, don't rely on training-data recall.

@@ -29,7 +29,7 @@ opencode replaces the system prompt it sends to a model through its own config; 
 
 - `system-prompt.txt` — the replacement prompt. Also carries a `# Memory` policy section for the memory MCP server.
 - `verifier-prompt.txt` — the prompt of the read-only `verifier` agent, an independent reviewer of the current changes; the main agent can call it as a subagent. Its permissions deny edits and web access, and let only a fixed list of exact read-only git commands run without asking; any other command asks first.
-- `opencode.jsonc.example` — wires `system-prompt.txt` in, refuses the shell commands that delete or move files, wires the MCP servers listed in [mcp-servers/README.md](mcp-servers/README.md), lists the plugins of [plugins/README.md](plugins/README.md) commented out, and defines the read-only `verifier` agent. Each MCP server still needs its own process started or its credentials supplied per SETUP.md before it works; disable in `opencode.json` whichever ones are not wanted.
+- `opencode.jsonc.example` — wires `system-prompt.txt` in, refuses the plain shell commands that delete or move files, wires the MCP servers listed in [mcp-servers/README.md](mcp-servers/README.md), lists the plugins of [plugins/README.md](plugins/README.md) commented out, and defines the read-only `verifier` agent. Each MCP server still needs its own process started or its credentials supplied per SETUP.md before it works; disable in `opencode.json` whichever ones are not wanted.
 
 ### How the override works
 

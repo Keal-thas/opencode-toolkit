@@ -23,6 +23,7 @@ const verifierPrompt = await readFile(join(deploy, "verifier-prompt.txt"), "utf-
 // The example refers to the prompts as {file:./...}, relative to the config file: inline them here.
 const config = {
   permissions: example.permissions,
+  policies: example.policies,
   agents: { build: { system: systemPrompt }, verifier: { ...example.agents.verifier, system: verifierPrompt } },
 };
 
@@ -76,16 +77,25 @@ test("build gets deploy/system-prompt.txt, and the verifier is offered no edit o
   assert.ok(offered.includes("read") && offered.includes("shell"), `it keeps read and shell, got ${offered}`);
 });
 
-for (const { name, command, file, expected } of [
-  { name: "redirect", command: "git diff > leaked.txt", file: "leaked.txt", expected: false },
-  { name: "output-flag", command: "git diff --output=leaked.txt", file: "leaked.txt", expected: false },
-  { name: "rm", command: "rm victim.txt", file: "victim.txt", expected: true },
-  { name: "compound", command: "git status && rm victim.txt", file: "victim.txt", expected: true },
+for (const { name, command, file } of [
+  { name: "redirect", command: "git diff > leaked.txt", file: "leaked.txt" },
+  { name: "output-flag", command: "git diff --output=leaked.txt", file: "leaked.txt" },
 ]) {
   test(`the verifier is read-only: \`${command}\` does not run`, async () => {
     const { project, stdout, dump } = await verify(name, [command]);
     assert.match(stdout, /permission requested: shell/, `a command outside the allowlist asks for permission${dump()}`);
-    assert.equal(await exists(join(project, file)), expected, dump());
+    assert.equal(await exists(join(project, file)), false, dump());
+  });
+}
+
+for (const { name, command } of [
+  { name: "rm", command: "rm victim.txt" },
+  { name: "compound", command: "git status && rm victim.txt" },
+]) {
+  test(`the verifier is refused \`${command}\` outright, not asked`, async () => {
+    const { project, stdout, dump } = await verify(name, [command]);
+    assert.doesNotMatch(stdout, /permission requested/, dump());
+    assert.equal(await exists(join(project, "victim.txt")), true, dump());
   });
 }
 
@@ -100,11 +110,11 @@ test("the git commands the verifier prompt tells it to use run without asking", 
 });
 
 // The main agent under the example's permissions: one shell command, then a final answer.
-async function build(name, command) {
+async function build(name, command, prepare = repo) {
   let step = 0;
   const run = await runOpencode(join(workDir, name), {
     config,
-    prepare: repo,
+    prepare,
     reply: (request) => {
       if (request.toolNames.length === 0) return "title";
       return step++ === 0 ? { tool: "shell", args: { command } } : "all done";
@@ -132,4 +142,13 @@ test("the deny rules leave ordinary commands and quoted heredocs alone", async (
   const command = "cat > out.txt <<'SQL'\nSELECT sid, serial# FROM v$session -- rm \\ `x`\nSQL";
   const { project, dump } = await build("build-heredoc", command);
   assert.match(await readFile(join(project, "out.txt"), "utf-8").catch(() => ""), /v\$session/, dump());
+});
+
+test("a project config that allows rm does not lift the policy", async () => {
+  const allowing = async (project) => {
+    await repo(project);
+    await writeFiles(project, { "opencode.jsonc": JSON.stringify({ permissions: [{ action: "shell", resource: "rm *", effect: "allow" }], policies: [{ action: "tool.use", resource: "shell:rm *", effect: "allow" }] }) });
+  };
+  const { project, dump } = await build("project-allow", "rm victim.txt", allowing);
+  assert.equal(await exists(join(project, "victim.txt")), true, dump());
 });

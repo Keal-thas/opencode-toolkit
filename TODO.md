@@ -11,6 +11,7 @@ Follow-up work that should actually get done. Remove an item once it is done. Se
 
 ## Later
 
+- **Allowing deletion, deferred.** If the model should delete files, let it move them to the recycle bin with `trash` (npm `trash-cli`, Node 20+) and keep `rm` refused: set `trash *` to `ask` at first, and change the "File deletion" section of `deploy/system-prompt.txt`. Missing paths are silently ignored by it, and it is untried on the target machine.
 - **Search over a large document corpus.** The deployed context is 128K and nothing here indexes documents. Try full-text search (ripgrep, SQLite FTS5) before vectors; vectors would need an embedding model the vLLM server is not known to offer, plus a store (Qdrant is the candidate; its official MCP server does dense search only).
 - **`SKILL.md` files for recurring workflows** once the candidates are named; one idea is SQL descriptive statistics with `opencode-oracle-query`.
 - **`tests/run-all.sh` needs the database fixtures started first** (see `docker/notes.md`). Either start them from the script or document the precondition in `tests/README.md`.
