@@ -1,5 +1,5 @@
 // Requires a live Oracle instance - the docker/ sandbox's `oracle` compose
-// service (see notes.md's "Oracle test instance" section), started
+// service (see notes.md's "Database test instances" section), started
 // separately as a shared fixture. Not mockable: exercises the real oracledb
 // round-trip.
 // Lives here (not under tests/) so Node's module resolution finds this

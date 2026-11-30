@@ -95,7 +95,7 @@ To enable one, add it to the `plugins` list:
 
 ## Steps 6, 7, 10, 12: the query commands
 
-Steps 6, 7, 10 and 12 (`oracle`, `loki`, `mysql`, `redis`) each install one command, published as a real npm package under `@kealthas-dev/opencode-<name>-query`. They are commands, not MCP servers: the agent runs them with its `shell` tool, which lets it pipe, cut and redirect the output instead of taking every row into its context. So there is nothing to start and leave running, no port, and no `mcp` entry in `opencode.json` (remove an `oracle`, `loki`, `mysql` or `redis` server entry left in an existing one); `deploy/system-prompt.txt`'s `# Databases` section is what tells the model they exist. Each takes no arguments: the query goes on stdin, in a heredoc with a quoted delimiter.
+Steps 6, 7, 10 and 12 (`oracle`, `loki`, `mysql`, `redis`) each install one command, published as a real npm package under `@kealthas-dev/opencode-<name>-query`. They are commands, not MCP servers: the agent runs them with its `shell` tool, which lets it pipe, cut and redirect the output instead of taking every row into its context. Each connects straight to its database, so there is nothing to start and leave running, no port, and no `mcp` entry in `opencode.json` (remove an `oracle`, `loki`, `mysql` or `redis` server entry left in an existing one); `deploy/system-prompt.txt`'s `# Databases` section is what tells the model they exist. Each takes no arguments: the query goes on stdin, in a heredoc with a quoted delimiter.
 
 1. Install globally via the internal npm registry (see this doc's intro for why that registry, not public npm, resolves this) — same mechanism that already makes the `opencode` command itself work on this machine. This puts the command on `PATH` (its name is in the table). If `npm install` unexpectedly fails, report it rather than working around by guessing at a substitute package or how to fix the environment.
 2. Each reads its connection settings from a file, not raw environment variables (see the relevant README's Configuration section). The file's *location* is fixed, not an arbitrary path: with no `<X>_CONFIG_ENV` env var set (see the table for the exact name) it is read from `~/.config/kealthas-dev/opencode-<name>-query/config.json`; setting `<X>_CONFIG_ENV=prod` reads `config-prod.json` instead, for multi-environment setups. It is read on every run, so editing it needs nothing restarted.
@@ -116,13 +116,11 @@ Per-command specifics:
 
 ## 6. Add the Oracle command
 
-Oracle is reached with a command, `opencode-oracle-query`, which reads the SQL from stdin, not an MCP tool: the agent runs it with its `shell` tool, so it can pipe, cut and redirect the output instead of taking every row into its context. The command connects straight to Oracle, so there is nothing to start and leave running.
-
 ```bash
 npm install -g @kealthas-dev/opencode-oracle-query
 ```
 
-This puts `opencode-oracle-query` on `PATH`. Create the config file with real values (see the shared pattern above):
+Create the config file with real values (see the shared pattern above):
 
 ```bash
 mkdir -p ~/.config/kealthas-dev/opencode-oracle-query
@@ -143,19 +141,17 @@ SELECT 1 AS one FROM dual
 SQL
 ```
 
-It should print `ONE` and `1`. Nothing goes into `opencode.json` for Oracle: there is no `mcp` entry, and `deploy/system-prompt.txt`'s `# Databases` section already tells the model about the command.
+It should print `ONE` and `1`.
 
-Use an account that can only read: every query runs in a read-only transaction, which stops `INSERT`, `UPDATE` and `DELETE`, but not `CREATE`/`DROP`. `cli/oracle/README.md` has the recommended grants.
+`cli/oracle/README.md` has the recommended grants for the account.
 
 ## 7. Add the Loki command
-
-Loki is reached with a command, `opencode-loki-query`, which reads the LogQL from stdin and asks Loki directly.
 
 ```bash
 npm install -g @kealthas-dev/opencode-loki-query
 ```
 
-This puts `opencode-loki-query` on `PATH`. Create the config file with real values (see the shared pattern above):
+Create the config file with real values (see the shared pattern above):
 
 ```bash
 mkdir -p ~/.config/kealthas-dev/opencode-loki-query
@@ -196,8 +192,6 @@ opencode-loki-query --since 1h <<'LOGQL'
 LOGQL
 ```
 
-Nothing goes into `opencode.json` for Loki: there is no `mcp` entry, and `deploy/system-prompt.txt`'s `# Databases` section already tells the model about the command.
-
 ## Steps 8-9: the shared MCP server pattern
 
 Steps 8 and 9 (`java-lsp`, `spring-lsp`) are the two servers that stay MCP: they hold a stateful language-server session, so each is a persistent HTTP server, published as a real npm package under `@kealthas-dev/opencode-mcp-<name>`:
@@ -207,7 +201,18 @@ Steps 8 and 9 (`java-lsp`, `spring-lsp`) are the two servers that stay MCP: they
 3. Each reads its config from files, not raw environment variables (see the relevant README's Configuration section) — a config file plus a `server.json` for just the port (only needed if the default port below isn't free; an `<X>_MCP_PORT` env var overrides it too, for running more than one instance). The config file's *location* is fixed too, not an arbitrary path: with no `<X>_CONFIG_ENV` env var set (see the table below for the exact name) it's read from `~/.config/kealthas-dev/opencode-mcp-<name>/config.json`; setting `<X>_CONFIG_ENV=prod` reads `config-prod.json` instead, for multi-environment setups.
 4. Create the config file yourself — **real values only, never guessed by an executing agent; ask the human running this.**
 5. Start the server and leave it running. Both read their config once at startup (their LSP session is stateful and tied to one workspace) and need a restart after an edit.
-6. `deploy/opencode.jsonc.example` already carries the two server blocks below, enabled, with placeholder ports — only add one by hand if step 2 merged into an existing `opencode.json` instead of copying the example fresh (merge into `mcp.servers`, don't replace it).
+6. `deploy/opencode.jsonc.example` already carries both server blocks, enabled, on the default ports. Add them by hand only if step 2 merged into an existing `opencode.json` (merge into `mcp.servers`, don't replace it):
+
+```json
+"mcp": {
+  "servers": {
+    "java-lsp": { "type": "remote", "url": "http://localhost:8092/mcp", "codemode": false },
+    "spring-lsp": { "type": "remote", "url": "http://localhost:8093/mcp", "codemode": false }
+  }
+}
+```
+
+7. If a default port is taken, write `server.json` next to the config file (for example `{"JAVA_LSP_MCP_PORT": <port>}`) and change that server's `url` to match.
 
 Per-server specifics:
 
@@ -218,7 +223,7 @@ Per-server specifics:
 | Config env var | `JAVA_LSP_CONFIG_ENV` | `SPRING_LSP_CONFIG_ENV` |
 | Config file keys | `JAVA_LSP_WORKSPACE_ROOT` (project to analyze), `JDTLS_DATA_DIR` (jdtls's own index storage — a scratch dir, not the project root) — both required | `SPRING_LSP_WORKSPACE_ROOT` (project to analyze, required) |
 | Default port / override key | `8092` / `JAVA_LSP_MCP_PORT` | `8093` / `SPRING_LSP_MCP_PORT` |
-| Notes | vendored `jdtls` (Eclipse JDT Language Server) ships inside the npm package — nothing extra to download | vendored `spring-boot-language-server` ships inside the npm package; classpath-aware richness needs pairing with a `java-lsp` jdtls instance via a "classpath listener" not implemented yet — see `mcp-servers/TODO.md` |
+| Notes | vendored `jdtls` (Eclipse JDT Language Server) ships inside the npm package — nothing extra to download | vendored `spring-boot-language-server` ships inside the npm package; needs a Maven project and `mvn` to compute the classpath (step 9) |
 
 ## 8. Add the java-lsp MCP server
 
@@ -237,7 +242,7 @@ Or run [scripts/windows-preflight.sh](scripts/windows-preflight.sh) in Git Bash 
 npm install -g @kealthas-dev/opencode-mcp-java-lsp
 ```
 
-Create the config file with real values (see the shared pattern above), then start the server:
+Create the config file with real values (see the shared pattern above):
 
 ```bash
 mkdir -p ~/.config/kealthas-dev/opencode-mcp-java-lsp
@@ -261,23 +266,11 @@ When the `java` on `PATH` is older than 21 (say JDK 8) and a JDK 21 is unzipped 
 
 That key only chooses the JDK that runs jdtls. To have jdtls analyze the project against the JDK it really builds with (e.g. JDK 8), also add `KEALTHAS_JAVA_LSP_ANALYZED_PROJECT_JDK_RUNTIMES` ([README](mcp-servers/java-lsp/README.md#jdk-version)). If the launcher key is missing or wrong, the first tool call fails with `LSP server unavailable: process exited (code=1 ...)`; run `java -version` against the path you configured to check it.
 
+Start the server:
+
 ```bash
 opencode-mcp-java-lsp
 ```
-
-```json
-"mcp": {
-  "servers": {
-    "java-lsp": {
-      "type": "remote",
-      "url": "http://localhost:8092/mcp",
-      "codemode": false
-    }
-  }
-}
-```
-
-If port `8092` is taken, write `~/.config/kealthas-dev/opencode-mcp-java-lsp/server.json` (`{"JAVA_LSP_MCP_PORT": <port>}`) and update the `url` above to match.
 
 ## 9. Add the spring-lsp MCP server
 
@@ -307,29 +300,13 @@ EOF
 opencode-mcp-spring-lsp
 ```
 
-```json
-"mcp": {
-  "servers": {
-    "spring-lsp": {
-      "type": "remote",
-      "url": "http://localhost:8093/mcp",
-      "codemode": false
-    }
-  }
-}
-```
-
-If port `8093` is taken, write `~/.config/kealthas-dev/opencode-mcp-spring-lsp/server.json` (`{"SPRING_LSP_MCP_PORT": <port>}`) and update the `url` above to match.
-
 ## 10. Add the MySQL command
-
-MySQL is reached with a command, `opencode-mysql-query`, which reads the SQL from stdin and connects straight to MySQL.
 
 ```bash
 npm install -g @kealthas-dev/opencode-mysql-query
 ```
 
-This puts `opencode-mysql-query` on `PATH`. Create the config file with real values (see the shared pattern above):
+Create the config file with real values (see the shared pattern above):
 
 ```bash
 mkdir -p ~/.config/kealthas-dev/opencode-mysql-query
@@ -350,15 +327,15 @@ SELECT 1 AS one
 SQL
 ```
 
-It should print `one` and `1`. Nothing goes into `opencode.json` for MySQL: there is no `mcp` entry, and `deploy/system-prompt.txt`'s `# Databases` section already tells the model about the command.
+It should print `one` and `1`.
 
 Before pointing this at a real database: every statement runs inside `START TRANSACTION READ ONLY`, which blocks `INSERT`/`UPDATE`/`DELETE` outright — but not `CREATE`/`DROP`/`ALTER` (DDL implicitly commits before running, escaping the transaction). If a hard guarantee against schema changes matters here, the connecting account also needs its `CREATE`/`DROP`/`ALTER`/`EXECUTE` grants removed — see `cli/mysql/README.md`'s "Recommended read-only account" section.
 
 ## 11. Add the Memory MCP server
 
-Unlike steps 6-10 and 12, this isn't code this repo wrote — it's the official upstream `@modelcontextprotocol/server-memory` package (a local knowledge-graph memory: entities/relations/observations in a JSONL file, keyword search only, no embeddings). See `mcp-servers/memory/README.md` for why this one and not a vector/RAG approach. It's also wired as `type: "local"` (opencode spawns and owns the process itself), unlike steps 6-10's `type: "remote"` — no separate terminal or process supervisor to keep running.
+Unlike steps 6-10 and 12, this isn't code this repo wrote — it's the official upstream `@modelcontextprotocol/server-memory` package (a local knowledge-graph memory: entities/relations/observations in a JSONL file, keyword search only, no embeddings). See `mcp-servers/memory/README.md` for why this one and not a vector/RAG approach. It's also wired as `type: "local"` (opencode spawns and owns the process itself), unlike steps 8-9's `type: "remote"` — no separate terminal or process supervisor to keep running.
 
-Install it globally via the internal npm registry (same registry steps 6-10 and 12 already confirmed works for third-party packages):
+Install it globally via the internal npm registry (it serves third-party packages too):
 
 ```bash
 npm install -g @modelcontextprotocol/server-memory
@@ -396,8 +373,6 @@ This knowledge graph will contain whatever the model decides is worth rememberin
 
 ## 12. Add the Redis command
 
-Redis is reached with a command, `opencode-redis-query`, which reads one Redis command from stdin and connects straight to Redis.
-
 **Create the dedicated read-only Redis account first** — the command has no guard of its own, the account it connects as is the actual safety boundary (see `cli/redis/README.md`):
 
 ```
@@ -410,7 +385,7 @@ That account is refused `INFO`, `PING` and `CLIENT` too, which are not in `@read
 npm install -g @kealthas-dev/opencode-redis-query
 ```
 
-This puts `opencode-redis-query` on `PATH`. Create the config file with real values (see the shared pattern above):
+Create the config file with real values (see the shared pattern above):
 
 ```bash
 mkdir -p ~/.config/kealthas-dev/opencode-redis-query
@@ -432,7 +407,7 @@ DBSIZE
 REDIS
 ```
 
-It should print a number. Nothing goes into `opencode.json` for Redis: there is no `mcp` entry, and `deploy/system-prompt.txt`'s `# Databases` section already tells the model about the command.
+It should print a number.
 
 ## 13. Verify
 
@@ -483,7 +458,7 @@ State plainly, as a checklist:
 
 All the packages share this repo's one version number and get bumped together on every release, even a package whose own code didn't change (see [docs/npm-publishing.md](docs/npm-publishing.md) for why) — so update them together rather than tracking which one actually changed. Name them explicitly instead of a blanket `npm update -g`, which would also touch every other global npm package on this machine unrelated to this repo. Plugins need nothing here (step 4).
 
-**Stop `java-lsp` and `spring-lsp` first, if they are running.** They are the only ones that stay running between uses: on Windows especially, `npm install -g` needs to remove/replace the old package's files, and a still-running `opencode-mcp-*` process holds those files locked — updating first and restarting after (the wrong order) fails with an `EPERM`/`rmdir` error, not a clean update. The four commands (`oracle`, `loki`, `mysql`, `redis`) have nothing running between uses and update in place. Then:
+**Stop `java-lsp` and `spring-lsp` first, if they are running.** They are the only ones that stay running between uses: on Windows especially, `npm install -g` needs to remove/replace the old package's files, and a still-running `opencode-mcp-*` process holds those files locked — updating first and restarting after (the wrong order) fails with an `EPERM`/`rmdir` error, not a clean update. The four commands update in place. Then:
 
 ```bash
 npm install -g @kealthas-dev/opencode-oracle-query@latest @kealthas-dev/opencode-loki-query@latest @kealthas-dev/opencode-mysql-query@latest @kealthas-dev/opencode-redis-query@latest @kealthas-dev/opencode-mcp-java-lsp@latest @kealthas-dev/opencode-mcp-spring-lsp@latest

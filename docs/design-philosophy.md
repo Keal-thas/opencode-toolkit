@@ -32,7 +32,7 @@ Where a tool exposes a genuinely open-ended capability (arbitrary SQL, arbitrary
 
 ## Guard a small model's habits in tool hooks, not in the prompt
 
-The deployed model is a local Qwen, and the failures it repeats (re-issuing the same call, guessing an absolute path) are predictable. A prompt line against them is advisory and costs context on every turn; a tool `execute.before`/`after` hook is deterministic and costs nothing until the failure happens. So each such habit gets a small hook that repairs or refuses the call, and the prompt stays free for things only a prompt can say. A repair is applied only when there is a single unambiguous candidate, and a refusal only after the failure is confirmed, so a guard never blocks legitimate work. The prior art these come from is in [multi-agent-prior-art.md](multi-agent-prior-art.md).
+The deployed model is a local Qwen, and the failures it repeats, such as re-issuing the same call, are predictable. A prompt line against them is advisory and costs context on every turn; a tool `execute.before`/`after` hook is deterministic and costs nothing until the failure happens. So each such habit gets a small hook that repairs or refuses the call, and the prompt stays free for things only a prompt can say. A refusal comes only after the failure is confirmed, so a guard never blocks legitimate work.
 
 ## Documentation states what's true now, not how it got there
 
