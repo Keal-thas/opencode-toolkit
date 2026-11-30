@@ -1,96 +1,101 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "review_verdict": "deny"
-  },
-  "agent": {
+  // The offline machine cannot reach the update check; upgrade through the internal npm registry instead (SETUP.md).
+  "update": "disable",
+  // The self-hosted model. Uncomment and fill in, see SETUP.md step 2. "tools": true matters: a vLLM model opencode discovers by itself has tools off.
+  // "model": "vllm/REPLACE_WITH_MODEL_ID",
+  // "providers": {
+  //   "vllm": {
+  //     "package": "@opencode/ai/providers/openai-compatible",
+  //     "settings": { "baseURL": "http://REPLACE_WITH_HOST:8000/v1", "apiKey": "REPLACE_OR_ANY_STRING" },
+  //     "models": {
+  //       "REPLACE_WITH_MODEL_ID": {
+  //         "capabilities": { "tools": true, "input": ["text"], "output": ["text"] },
+  //         "limit": { "context": 131072, "output": 16384 }
+  //       }
+  //     }
+  //   }
+  // },
+  "permissions": [
+    // opencode allows paths outside the project without asking unless told otherwise.
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    // Code Mode and the tools reachable only through it (scheduling, media generation, managing opencode itself) would add several thousand tokens to every request. Denying them leaves plain tool calls.
+    { "action": "execute", "resource": "*", "effect": "deny" },
+    { "action": "automation_*", "resource": "*", "effect": "deny" },
+    { "action": "generate_*", "resource": "*", "effect": "deny" },
+    { "action": "opencode_*", "resource": "*", "effect": "deny" }
+  ],
+  "agents": {
     "build": {
-      "prompt": "{file:./system-prompt.txt}"
+      "system": "{file:./system-prompt.txt}"
     },
     "plan": {
-      "prompt": "{file:./system-prompt.txt}"
+      "system": "{file:./system-prompt.txt}"
     },
     "general": {
-      "prompt": "{file:./system-prompt.txt}"
+      "system": "{file:./system-prompt.txt}"
     },
     "verifier": {
       "description": "Independent, read-only reviewer. Use it after a non-trivial change to check the work. Give it the user's original request verbatim and what to check; it reads the diff itself.",
       "mode": "subagent",
-      "prompt": "{file:./verifier-prompt.txt}",
-      "permission": {
-        "edit": "deny",
-        "webfetch": "deny",
-        "websearch": "deny",
-        "bash": {
-          "*": "ask",
-          "git status": "allow",
-          "git status --short": "allow",
-          "git diff": "allow",
-          "git diff --stat": "allow",
-          "git diff HEAD": "allow",
-          "git diff origin/master...HEAD": "allow",
-          "git diff origin/main...HEAD": "allow",
-          "git diff master...HEAD": "allow",
-          "git diff main...HEAD": "allow",
-          "git log --oneline origin/master..HEAD": "allow",
-          "git log --oneline origin/main..HEAD": "allow",
-          "git log --oneline": "allow",
-          "git log --oneline -10": "allow",
-          "git merge-base HEAD origin/master": "allow",
-          "git merge-base HEAD origin/main": "allow"
-        }
-      }
-    },
-    "review-gate": {
-      "description": "Internal ALLOW/BLOCK safety reviewer used by the llm-review-gate plugin. Not user-facing.",
-      "mode": "subagent",
-      "hidden": true,
-      "permission": {
-        "read": "deny",
-        "edit": "deny",
-        "glob": "deny",
-        "grep": "deny",
-        "list": "deny",
-        "bash": "deny",
-        "task": "deny",
-        "webfetch": "deny",
-        "websearch": "deny",
-        "todowrite": "deny",
-        "skill": "deny",
-        "review_verdict": "allow"
-      }
+      "system": "{file:./verifier-prompt.txt}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "webfetch", "resource": "*", "effect": "deny" },
+        { "action": "websearch", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "ask" },
+        { "action": "shell", "resource": "git status", "effect": "allow" },
+        { "action": "shell", "resource": "git status --short", "effect": "allow" },
+        { "action": "shell", "resource": "git diff", "effect": "allow" },
+        { "action": "shell", "resource": "git diff --stat", "effect": "allow" },
+        { "action": "shell", "resource": "git diff HEAD", "effect": "allow" },
+        { "action": "shell", "resource": "git diff origin/master...HEAD", "effect": "allow" },
+        { "action": "shell", "resource": "git diff origin/main...HEAD", "effect": "allow" },
+        { "action": "shell", "resource": "git diff master...HEAD", "effect": "allow" },
+        { "action": "shell", "resource": "git diff main...HEAD", "effect": "allow" },
+        { "action": "shell", "resource": "git log --oneline origin/master..HEAD", "effect": "allow" },
+        { "action": "shell", "resource": "git log --oneline origin/main..HEAD", "effect": "allow" },
+        { "action": "shell", "resource": "git log --oneline", "effect": "allow" },
+        { "action": "shell", "resource": "git log --oneline -10", "effect": "allow" },
+        { "action": "shell", "resource": "git merge-base HEAD origin/master", "effect": "allow" },
+        { "action": "shell", "resource": "git merge-base HEAD origin/main", "effect": "allow" }
+      ]
     }
   },
-  "plugin": [
-    "@kealthas-dev/opencode-gitbash-edit-path-fix"
-    // Opt-in: logs every hook event as JSONL under ~/opencode-hook-output/, also how SETUP.md checks the system prompt actually sent.
-    // "@kealthas-dev/opencode-hook-logger"
-    // Opt-in: adds a hidden model call before every bash command and blocks it when the review fails. Uncomment (and add a comma after the entry above) to enable, see SETUP.md step 5.
-    // "@kealthas-dev/opencode-llm-review-gate"
-    // Opt-in guard plugins: enable after validating against this machine's model, see SETUP.md step 5.
-    // "@kealthas-dev/opencode-loop-guard"
-    // "@kealthas-dev/opencode-path-guard"
+  // Opt-in plugins, see SETUP.md step 5. "@latest" makes opencode check for newer versions; a bare name stays on the first one installed.
+  "plugins": [
+    // Logs every hook as JSONL under ~/opencode-hook-output/, including the request actually sent to the model.
+    // "@kealthas-dev/opencode-hook-logger@latest",
+    // Adds a model call before every shell command and blocks it unless the answer is ALLOW.
+    // "@kealthas-dev/opencode-llm-review-gate@latest",
+    // Stops a model repeating the same tool call. Enable after validating against this machine's model.
+    // "@kealthas-dev/opencode-loop-guard@latest"
   ],
+  // "codemode": false lists a server's tools directly instead of having the model call them from JavaScript.
   "mcp": {
-    "java-lsp": {
-      "type": "remote",
-      "url": "http://localhost:8092/mcp",
-      "enabled": true
-    },
-    "spring-lsp": {
-      "type": "remote",
-      "url": "http://localhost:8093/mcp",
-      "enabled": true
-    },
-    "idea": {
-      "type": "remote",
-      "url": "REPLACE_WITH_URL_FROM_IDEA_SETTINGS_TOOLS_MCP_SERVER_COPY_HTTP_STREAM_CONFIG",
-      "enabled": false
-    },
-    "memory": {
-      "type": "local",
-      "command": ["mcp-server-memory"],
-      "enabled": true
+    "servers": {
+      "java-lsp": {
+        "type": "remote",
+        "url": "http://localhost:8092/mcp",
+        "codemode": false
+      },
+      "spring-lsp": {
+        "type": "remote",
+        "url": "http://localhost:8093/mcp",
+        "codemode": false
+      },
+      "idea": {
+        "type": "remote",
+        "url": "REPLACE_WITH_URL_FROM_IDEA_SETTINGS_TOOLS_MCP_SERVER_COPY_HTTP_STREAM_CONFIG",
+        "codemode": false,
+        "disabled": true
+      },
+      "memory": {
+        "type": "local",
+        "command": ["mcp-server-memory"],
+        "codemode": false
+      }
     }
   }
 }

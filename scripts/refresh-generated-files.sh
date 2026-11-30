@@ -5,13 +5,13 @@
 # show it as a mechanical refresh rather than a hand-edit.
 #
 # Not wired into any git hook - these downloads (jdtls + spring-lsp vendor
-# tarballs are 50-80MB, the models snapshot needs Docker) are too slow and
-# too dependent on network/Docker/Homebrew to run on every commit or push.
+# tarballs are 50-80MB) are too slow and
+# too dependent on network/Homebrew to run on every commit or push.
 # Run this by hand whenever you want to check for upstream drift, e.g. before
 # cutting a release.
 #
 # Each fetch step "fails open": if a script itself can't run (no network, no
-# Docker, no Homebrew, upstream API hiccup), that check is skipped with a
+# Homebrew, upstream API hiccup), that check is skipped with a
 # warning rather than aborting the rest.
 #
 # Usage: ./scripts/refresh-generated-files.sh
@@ -40,10 +40,9 @@ check() {
     return
   fi
 
-  # --ignored matters for docs/opencode-docs-reference/ and
-  # deploy/models-dev-snapshot.json: both are gitignored-but-tracked (see
-  # docs/generated-files.md), so a brand-new file a fetch script adds under
-  # them is invisible to plain `git status --porcelain` - it's untracked
+  # --ignored matters for docs/opencode-docs-reference/, which is
+  # gitignored-but-tracked (see docs/generated-files.md), so a brand-new file
+  # the fetch script adds under it is invisible to plain `git status --porcelain` - it's untracked
   # *and* ignored, so it's hidden by default, and `git diff` never sees
   # untracked files either way. Without --ignored this silently reports
   # "up to date" for new upstream pages that were never git-added at all.
@@ -66,7 +65,6 @@ check() {
 }
 
 check "docs/opencode-docs-reference/" "docs/fetch-opencode-docs.sh" "opencode docs mirror" "chore(docs): refresh opencode docs mirror from upstream"
-check "deploy/models-dev-snapshot.json" "deploy/fetch-models-snapshot.sh" "models.dev snapshot" "chore(deploy): refresh models.dev snapshot"
 check "mcp-servers/java-lsp/vendor/" "mcp-servers/java-lsp/fetch-jdtls.sh" "jdtls vendor package" "chore(java-lsp): refresh vendored jdtls"
 check "mcp-servers/spring-lsp/vendor/" "mcp-servers/spring-lsp/fetch-spring-boot-language-server.sh" "spring-boot-language-server vendor package" "chore(spring-lsp): refresh vendored spring-boot-language-server"
 

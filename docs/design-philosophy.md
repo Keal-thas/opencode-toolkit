@@ -24,7 +24,7 @@ A resource gets pulled out of per-worktree isolation into a single shared instan
 
 ## Pin third-party versions explicitly, never track latest
 
-The test service images (Oracle, Loki, MySQL) have their versions pinned in one place rather than resolved to whatever is newest at build time. A rebuild done months later reproduces the same environment instead of silently picking up an unrelated upstream change; bumping a version is always a deliberate, single-line edit. The opencode CLI is the deliberate exception: the plugins here are written against the newest opencode, so the sandbox always installs the latest release (`@latest`, built without cache), and a release that breaks one shows up in the next test run instead of on the target machine.
+The test service images (Oracle, Loki, MySQL) have their versions pinned in one place rather than resolved to whatever is newest at build time. A rebuild done months later reproduces the same environment instead of silently picking up an unrelated upstream change; bumping a version is always a deliberate, single-line edit. opencode is the deliberate exception: the target machine runs its newest release, so the sandbox always installs the latest one (`@latest`, built without cache), and a release that breaks one shows up in the next test run instead of on the target machine.
 
 ## Safety boundaries live at the account/permission layer, not in tool code
 
@@ -32,7 +32,7 @@ Where a tool exposes a genuinely open-ended capability (arbitrary SQL, arbitrary
 
 ## Guard a small model's habits in tool hooks, not in the prompt
 
-The deployed model is a local Qwen, and the failures it repeats (re-issuing the same call, guessing an absolute path) are predictable. A prompt line against them is advisory and costs context on every turn; a `tool.execute.before`/`after` hook is deterministic and costs nothing until the failure happens. So each such habit gets a small hook that repairs or refuses the call, and the prompt stays free for things only a prompt can say. A repair is applied only when there is a single unambiguous candidate, and a refusal only after the failure is confirmed, so a guard never blocks legitimate work. The prior art these come from is in [multi-agent-prior-art.md](multi-agent-prior-art.md).
+The deployed model is a local Qwen, and the failures it repeats (re-issuing the same call, guessing an absolute path) are predictable. A prompt line against them is advisory and costs context on every turn; a tool `execute.before`/`after` hook is deterministic and costs nothing until the failure happens. So each such habit gets a small hook that repairs or refuses the call, and the prompt stays free for things only a prompt can say. A repair is applied only when there is a single unambiguous candidate, and a refusal only after the failure is confirmed, so a guard never blocks legitimate work. The prior art these come from is in [multi-agent-prior-art.md](multi-agent-prior-art.md).
 
 ## Documentation states what's true now, not how it got there
 
@@ -52,7 +52,7 @@ Each independently-published package (`plugins/*`, `mcp-servers/*`, `cli/*`) sta
 
 ## The offline target machine is a root constraint, not a series of unrelated decisions
 
-Several separate-looking choices — publishing to npm as a second channel alongside a GitHub release zip, vendoring a models-metadata snapshot instead of fetching it live, bundling language-server binaries into a package instead of downloading them at install time, pinning every third-party version instead of tracking latest — all trace back to the same fact: the machine this eventually runs on has no internet access. Treating that as one constraint that radiates outward, rather than as coincidentally-similar independent decisions, is what keeps the reasoning for any one of them consistent with the others.
+Several separate-looking choices — publishing to npm as a second channel alongside a GitHub release zip, bundling language-server binaries into a package instead of downloading them at install time, pinning every third-party version instead of tracking latest — all trace back to the same fact: the machine this eventually runs on has no internet access. Treating that as one constraint that radiates outward, rather than as coincidentally-similar independent decisions, is what keeps the reasoning for any one of them consistent with the others.
 
 ## Chinese documentation only where a human follows it step by step live
 
@@ -60,4 +60,4 @@ Docs written for a human to execute directly, in the moment, on the target machi
 
 ## A query capability is a command when its result can be large
 
-An MCP tool hands the agent one string per call, so a query-shaped result cannot be cut with `head`, `grep` or `awk` before it costs context; a command's stdout can. A capability that returns query results is therefore a command the agent runs with `bash`, not an MCP tool, and the simplest command is one that connects straight to the database, with no server of its own in between (`oracle`, `loki`, `mysql` and `redis` are built this way). MCP stays where no command exists or can be wrapped cheaply and results are small and typed (`memory`, `java-lsp`, `spring-lsp`).
+An MCP tool hands the agent one string per call, so a query-shaped result cannot be cut with `head`, `grep` or `awk` before it costs context; a command's stdout can. A capability that returns query results is therefore a command the agent runs with its `shell` tool, not an MCP tool, and the simplest command is one that connects straight to the database, with no server of its own in between (`oracle`, `loki`, `mysql` and `redis` are built this way). MCP stays where no command exists or can be wrapped cheaply and results are small and typed (`memory`, `java-lsp`, `spring-lsp`).

@@ -10,13 +10,11 @@ Run:
 opencode debug paths
 ```
 
-Use the `config` line from the output for all paths below (normally `~/.config/opencode` — substitute it everywhere `$CONFIG_DIR` appears if this machine differs). Also grab the `cache` line — steps 4/5 need it too. Set both as variables for the rest of this session:
+This deployment is for opencode v2 (`opencode --version` prints `opencode v2.x`; step 14 upgrades it). Use the `config` line from the output for all paths below (normally `~/.config/opencode` — substitute it everywhere `$CONFIG_DIR` appears if this machine differs). Set it as a variable for the rest of this session:
 
 ```bash
 CONFIG_DIR="$(opencode debug paths | awk '/^config/ {print $2}')"
-CACHE_DIR="$(opencode debug paths | awk '/^cache/ {print $2}')"
 echo "$CONFIG_DIR"
-echo "$CACHE_DIR"
 ```
 
 Now find where the extracted source landed, somewhere on this machine (Desktop, Downloads, wherever it was extracted to). Its name depends on how it got here: `opencode-toolkit-master` if it's the GitHub zip export (branch name appended, unless renamed), or `package` if it's an extracted `npm pack` tarball. Locate it, e.g.:
@@ -43,126 +41,61 @@ cp "$SRC_DIR/deploy/verifier-prompt.txt" "$CONFIG_DIR/verifier-prompt.txt"
 
 Check whether `$CONFIG_DIR/opencode.jsonc` or `$CONFIG_DIR/opencode.json` already exists (opencode reads either; the example is JSONC, with comments).
 
-- **If neither exists yet**: copy the example as a starting point, then edit it to add your actual provider/model config (vLLM) on top — this repo doesn't know your exact provider setup, beyond the model server exposing an OpenAI-compatible API, which opencode supports as a provider type natively.
+- **If neither exists yet**: copy the example, then uncomment its `model` and `providers` blocks and fill in the model server's real address and model ID — ask the human running this, never guess. Keep `"tools": true`: a vLLM model that opencode discovers by itself has tools turned off.
 
   ```bash
   cp "$SRC_DIR/deploy/opencode.jsonc.example" "$CONFIG_DIR/opencode.jsonc"
   ```
 
-- **If one already exists** (most likely — your vLLM provider is probably already configured there): read it, then add these exact keys to the top-level JSON object, merging with whatever is already there. Do not remove or alter any existing keys (provider config, permissions, etc.) — only add/merge the `agent` and `permission` keys:
+- **If one already exists** (most likely — your provider is probably already configured there): read it, then merge the example's `update`, `permissions`, `agents` and `mcp.servers` keys into it. Do not remove existing provider config. Two things in an old file do need changing: convert v1 keys (`agent`, `permission`, `provider`, `plugin`, `mcp.<name>`) to the v2 shape ([migration guide](docs/opencode-docs-reference/migrate-v1.mdx)), and remove every `@kealthas-dev/*` plugin entry that is not listed in [plugins/README.md](plugins/README.md), along with a `review-gate` agent and a `review_verdict` permission if present. `permissions` is an ordered list where the last matching rule wins, so append to an existing list rather than replacing it.
 
-  ```json
-  "permission": {
-    "review_verdict": "deny"
-  },
-  "agent": {
-    "build": {
-      "prompt": "{file:./system-prompt.txt}"
-    },
-    "plan": {
-      "prompt": "{file:./system-prompt.txt}"
-    },
-    "general": {
-      "prompt": "{file:./system-prompt.txt}"
-    },
-    "verifier": {
-      "description": "Independent, read-only reviewer. Use it after a non-trivial change to check the work. Give it the user's original request verbatim and what to check; it reads the diff itself.",
-      "mode": "subagent",
-      "prompt": "{file:./verifier-prompt.txt}",
-      "permission": {
-        "edit": "deny",
-        "webfetch": "deny",
-        "websearch": "deny",
-        "bash": {
-          "*": "ask",
-          "git status": "allow",
-          "git status --short": "allow",
-          "git diff": "allow",
-          "git diff --stat": "allow",
-          "git diff HEAD": "allow",
-          "git diff origin/master...HEAD": "allow",
-          "git diff origin/main...HEAD": "allow",
-          "git diff master...HEAD": "allow",
-          "git diff main...HEAD": "allow",
-          "git log --oneline origin/master..HEAD": "allow",
-          "git log --oneline origin/main..HEAD": "allow",
-          "git log --oneline": "allow",
-          "git log --oneline -10": "allow",
-          "git merge-base HEAD origin/master": "allow",
-          "git merge-base HEAD origin/main": "allow"
-        }
-      }
-    },
-    "review-gate": {
-      "description": "Internal ALLOW/BLOCK safety reviewer used by the llm-review-gate plugin. Not user-facing.",
-      "mode": "subagent",
-      "hidden": true,
-      "permission": {
-        "read": "deny",
-        "edit": "deny",
-        "glob": "deny",
-        "grep": "deny",
-        "list": "deny",
-        "bash": "deny",
-        "task": "deny",
-        "webfetch": "deny",
-        "websearch": "deny",
-        "todowrite": "deny",
-        "skill": "deny",
-        "review_verdict": "allow"
-      }
-    }
-  }
-  ```
+What the example sets:
 
-  `verifier` is an independent, read-only reviewer. The main agent can call it as a subagent after a non-trivial change, and, according to opencode's docs, you can call it yourself by writing `@verifier` in a message, followed by what to check (not tested here: `opencode run` does not parse the mention). It gets no edit or web tools and reads the git evidence itself: only the exact git commands listed (status, diff, log) run without asking, so anything else (a test command, say) asks for permission first. Keep that list to exact commands: a wildcard such as `git diff*` also matches `git diff > file`. In a headless `opencode run` a command that asks is auto-rejected and ends the reviewer.
+- `build`, `plan` and `general` use `system-prompt.txt` as their system prompt.
+- `verifier` is an independent, read-only reviewer. The main agent can call it as a subagent after a non-trivial change. It gets no edit or web tools and reads the git evidence itself: only the exact git commands listed (status, diff, log) run without asking, so anything else (a test command, say) asks for permission first. Keep that list to exact commands: a wildcard such as `git diff*` also matches `git diff --output=file`. In a headless `opencode run` a command that asks is rejected.
+- Access outside the project asks first (`external_directory`).
+- Code Mode (the `execute` tool) is off, as are the built-in tools that only matter through it, which keeps every request much smaller.
+- `update` is `disable`: this machine cannot reach the update check, so upgrade by hand (step 14).
 
-  `review-gate` has no `prompt` override on purpose — it's the internal session `llm-review-gate` (step 5) uses for an ALLOW/BLOCK verdict, and must not inherit `system-prompt.txt`'s coding-agent persona (a `system` field is appended after `prompt`, not a replacement for it, so without this dedicated agent the review would compete with that persona for the model's attention). `review_verdict` is the plugin's custom tool for recording that verdict as a function call — denied globally so `build`/`plan`/`general` never see it, re-allowed only inside `review-gate`'s own `permission` block. **Don't "fix" this apparent contradiction (deny at top level, allow inside one agent) — it's intentional.**
+Keep the file valid, then check that opencode picked it up: `opencode debug agents` must show the text of `system-prompt.txt` as the `system` of `build`.
 
-  If an `"agent"` key already exists with other agents configured, merge `build`/`plan`/`general`/`verifier`/`review-gate` into it rather than replacing the whole key; same for `"permission"` if one already exists. Keep the file valid (comments are fine in `.jsonc`) and verify opencode still loads it (e.g. `opencode debug config`) before moving on.
+## 3. Stop the models catalog fetch (optional)
 
-## 3. Point the models.dev catalog at a local file
-
-This machine has no internet, so opencode's hourly background refresh of its models.dev metadata catalog can never succeed here — harmless on its own (non-blocking, fails silently), but writes a failed-fetch log line every hour forever. Not required either way: this setup's Qwen provider is defined by hand in `opencode.json`, not looked up from that catalog.
-
-To silence it with fresher data than the snapshot baked into the offline build at compile time, copy this repo's `deploy/models-dev-snapshot.json` (captured from `opencode models --refresh` on a machine with internet) into place and set both environment variables persistently on this machine (e.g. `~/.bashrc`, or a Windows user/system env var — there's no JSON config key for either). Both are required together: `OPENCODE_MODELS_PATH` alone only affects the first read at startup — the hourly background refresh checks the cache directory's file age instead, not this path, so without `OPENCODE_DISABLE_MODELS_FETCH` too it would still attempt a fetch every 60 minutes:
+opencode refreshes its models.dev catalog in the background, which cannot succeed on this machine. It is harmless (the build carries its own copy, and this setup defines its model by hand). To silence it:
 
 ```bash
-cp "$SRC_DIR/deploy/models-dev-snapshot.json" "$CONFIG_DIR/models-dev-snapshot.json"
-```
-
-```bash
-OPENCODE_MODELS_PATH="$CONFIG_DIR/models-dev-snapshot.json"
-OPENCODE_DISABLE_MODELS_FETCH=1
+opencode service set env OPENCODE_DISABLE_MODELS_FETCH 1
 ```
 
 ## 4. How plugins get installed
 
-Every entry in the `plugin` array is a published npm package, referenced by bare name, no version. opencode does a real `npm install` of it on first use, against whatever registry this machine's npm is configured for (this machine's internal registry mirror — confirmed working via steps 6/7's `npm install` calls), and caches the result so later runs skip straight past it. Leaving off a version means every fresh cache picks up whatever's currently tagged `latest` on the registry at install time — it won't silently update again after that first install.
+An entry in the `plugins` list is a published npm package. opencode installs it from whatever registry this machine's npm is configured for (the internal mirror) and caches it. Write each one as `<package>@latest`: opencode then checks for a newer version at startup and every 24 hours, while a bare name stays on the version it first installed.
 
-**Important:** `opencode debug config` showing a `plugin_origins` entry is NOT proof the install succeeded — a bad/unreachable package name fails silently (exit 0, no log line) and leaves `$CACHE_DIR/packages/@kealthas-dev/<package>@latest/` permanently empty. The real proof is whether that cache directory has files in it (`package.json`/`node_modules` = real install; empty = failed) — if empty, delete it by hand and retry rather than assuming the config itself is wrong.
+Check what actually loaded:
 
-## 5. Plugins: gitbash-edit-path-fix (included), the rest opt-in
-
-The rest of `plugins/` is general-purpose tooling, unrelated to the prompt override itself. Each is its own published npm package, independent of the others, so adding or removing one from the `plugin` array doesn't affect the rest. `deploy/opencode.jsonc.example` enables `gitbash-edit-path-fix` and leaves the rest commented out:
-
-- `gitbash-edit-path-fix.ts` (`@kealthas-dev/opencode-gitbash-edit-path-fix`) — fixes Git-Bash paths in the `edit`/`write`/`apply_patch` tools on Windows.
-- `hook-logger.ts` (`@kealthas-dev/opencode-hook-logger`) — opt-in. Logs essentially every opencode hook event (chat, tool execution, permission asks, compaction, etc.) as JSONL under `~/opencode-hook-output/`, for debugging/observability.
-- `llm-review-gate.ts` (`@kealthas-dev/opencode-llm-review-gate`) — opt-in. Gates `bash` tool calls behind an LLM safety review: before a command runs, it's sent to a hidden internal opencode session for an ALLOW/BLOCK verdict, layered on top of (not replacing) opencode's own permission config. Fails open on review errors/timeouts by default. **This changes real runtime behavior** (an extra hidden model call before every `bash` call).
-- `loop-guard.ts` (`@kealthas-dev/opencode-loop-guard`) — opt-in. Warns, then refuses, a model that keeps calling the same tool with the same arguments. Enable after confirming its thresholds suit this machine's model; they are untested against it.
-- `path-guard.ts` (`@kealthas-dev/opencode-path-guard`) — opt-in. Repairs an absolute path a model guessed with directory segments dropped, and gives `grep`/`glob` a clear error for a search path that does not exist.
-
-If step 2 merged into an existing `opencode.json` rather than copying the example fresh, add the ones you want to the same `plugin` array (install mechanism: step 4). At minimum the one enabled by default:
-
-```json
-"plugin": ["@kealthas-dev/opencode-gitbash-edit-path-fix"]
+```bash
+opencode plugin list
 ```
 
-Each opt-in plugin is just another entry in the same array — `"@kealthas-dev/opencode-hook-logger"`, `"@kealthas-dev/opencode-llm-review-gate"`, `"@kealthas-dev/opencode-loop-guard"`, `"@kealthas-dev/opencode-path-guard"`. Merge into the same `plugin` array rather than replacing it — each entry here is independent: include just one by adding just its own array entry.
+Each working plugin appears with its ID and version. Right after the background service starts the list can still be empty, so run it again after a few seconds. If a plugin stays missing, look for its name in the log under the `log` directory of `opencode debug paths`.
+
+## 5. Plugins (all opt-in)
+
+The prompt override needs no plugin. Each plugin in `plugins/` is its own npm package, and `deploy/opencode.jsonc.example` lists them all commented out:
+
+- `@kealthas-dev/opencode-hook-logger` — logs plugin hooks and server events as JSONL under `~/opencode-hook-output/`, including each request sent to the model. The logs contain your prompts and file contents.
+- `@kealthas-dev/opencode-llm-review-gate` — asks a model to review every `shell` command before it runs, and blocks it unless the answer is ALLOW. A review that errors or times out blocks too. It adds a model call per command.
+- `@kealthas-dev/opencode-loop-guard` — warns, then refuses, a model that keeps calling the same tool with the same arguments. Its thresholds are untested against this machine's model.
+
+To enable one, add it to the `plugins` list:
+
+```json
+"plugins": ["@kealthas-dev/opencode-loop-guard@latest"]
+```
 
 ## Steps 6, 7, 10, 12: the query commands
 
-Steps 6, 7, 10 and 12 (`oracle`, `loki`, `mysql`, `redis`) each install one command, published as a real npm package under `@kealthas-dev/opencode-<name>-query`. They are commands, not MCP servers: the agent runs them with `bash`, which lets it pipe, cut and redirect the output instead of taking every row into its context. So there is nothing to start and leave running, no port, and no `mcp` entry in `opencode.json`; `deploy/system-prompt.txt`'s `# Databases` section is what tells the model they exist. Each takes no arguments: the query goes on stdin, in a heredoc with a quoted delimiter.
+Steps 6, 7, 10 and 12 (`oracle`, `loki`, `mysql`, `redis`) each install one command, published as a real npm package under `@kealthas-dev/opencode-<name>-query`. They are commands, not MCP servers: the agent runs them with its `shell` tool, which lets it pipe, cut and redirect the output instead of taking every row into its context. So there is nothing to start and leave running, no port, and no `mcp` entry in `opencode.json`; `deploy/system-prompt.txt`'s `# Databases` section is what tells the model they exist. Each takes no arguments: the query goes on stdin, in a heredoc with a quoted delimiter.
 
 1. Install globally via the internal npm registry (see this doc's intro for why that registry, not public npm, resolves this) — same mechanism that already makes the `opencode` command itself work on this machine. This puts the command on `PATH` (its name is in the table). If `npm install` unexpectedly fails, report it rather than working around by guessing at a substitute package or how to fix the environment.
 2. Each reads its connection settings from a file, not raw environment variables (see the relevant README's Configuration section). The file's *location* is fixed, not an arbitrary path: with no `<X>_CONFIG_ENV` env var set (see the table for the exact name) it is read from `~/.config/kealthas-dev/opencode-<name>-query/config.json`; setting `<X>_CONFIG_ENV=prod` reads `config-prod.json` instead, for multi-environment setups. It is read on every run, so editing it needs nothing restarted.
@@ -183,7 +116,7 @@ Per-command specifics:
 
 ## 6. Add the Oracle command
 
-Oracle is reached with a command, `opencode-oracle-query`, which reads the SQL from stdin, not an MCP tool: the agent runs it with `bash`, so it can pipe, cut and redirect the output instead of taking every row into its context. The command connects straight to Oracle, so there is nothing to start and leave running.
+Oracle is reached with a command, `opencode-oracle-query`, which reads the SQL from stdin, not an MCP tool: the agent runs it with its `shell` tool, so it can pipe, cut and redirect the output instead of taking every row into its context. The command connects straight to Oracle, so there is nothing to start and leave running.
 
 ```bash
 npm install -g @kealthas-dev/opencode-oracle-query
@@ -274,7 +207,7 @@ Steps 8 and 9 (`java-lsp`, `spring-lsp`) are the two servers that stay MCP: they
 3. Each reads its config from files, not raw environment variables (see the relevant README's Configuration section) — a config file plus a `server.json` for just the port (only needed if the default port below isn't free; an `<X>_MCP_PORT` env var overrides it too, for running more than one instance). The config file's *location* is fixed too, not an arbitrary path: with no `<X>_CONFIG_ENV` env var set (see the table below for the exact name) it's read from `~/.config/kealthas-dev/opencode-mcp-<name>/config.json`; setting `<X>_CONFIG_ENV=prod` reads `config-prod.json` instead, for multi-environment setups.
 4. Create the config file yourself — **real values only, never guessed by an executing agent; ask the human running this.**
 5. Start the server and leave it running. Both read their config once at startup (their LSP session is stateful and tied to one workspace) and need a restart after an edit.
-6. `deploy/opencode.jsonc.example` already carries the two `mcp` blocks below, enabled, with placeholder ports — only add one by hand if step 2 merged into an existing `opencode.json` instead of copying the example fresh (merge into the top-level `mcp` key, don't replace it).
+6. `deploy/opencode.jsonc.example` already carries the two server blocks below, enabled, with placeholder ports — only add one by hand if step 2 merged into an existing `opencode.json` instead of copying the example fresh (merge into `mcp.servers`, don't replace it).
 
 Per-server specifics:
 
@@ -334,10 +267,12 @@ opencode-mcp-java-lsp
 
 ```json
 "mcp": {
-  "java-lsp": {
-    "type": "remote",
-    "url": "http://localhost:8092/mcp",
-    "enabled": true
+  "servers": {
+    "java-lsp": {
+      "type": "remote",
+      "url": "http://localhost:8092/mcp",
+      "codemode": false
+    }
   }
 }
 ```
@@ -374,10 +309,12 @@ opencode-mcp-spring-lsp
 
 ```json
 "mcp": {
-  "spring-lsp": {
-    "type": "remote",
-    "url": "http://localhost:8093/mcp",
-    "enabled": true
+  "servers": {
+    "spring-lsp": {
+      "type": "remote",
+      "url": "http://localhost:8093/mcp",
+      "codemode": false
+    }
   }
 }
 ```
@@ -436,16 +373,18 @@ MEMORY_FILE_PATH="$CONFIG_DIR/memory.jsonl"
 echo "$MEMORY_FILE_PATH"
 ```
 
-`deploy/opencode.jsonc.example` already carries this same block, enabled, but with no `environment` (the example can't know this machine's `$CONFIG_DIR` in advance) — add that `environment` block to `opencode.json`'s top level (merge, don't replace, same rule as step 2). Substitute the real path you just echoed for `<MEMORY_FILE_PATH>` below:
+`deploy/opencode.jsonc.example` already carries this same block, but with no `environment` (the example can't know this machine's `$CONFIG_DIR` in advance) — add that `environment` block to the `memory` server in `opencode.json` (merge, don't replace, same rule as step 2). Substitute the real path you just echoed for `<MEMORY_FILE_PATH>` below:
 
 ```json
 "mcp": {
-  "memory": {
-    "type": "local",
-    "command": ["mcp-server-memory"],
-    "enabled": true,
-    "environment": {
-      "MEMORY_FILE_PATH": "<MEMORY_FILE_PATH>"
+  "servers": {
+    "memory": {
+      "type": "local",
+      "command": ["mcp-server-memory"],
+      "codemode": false,
+      "environment": {
+        "MEMORY_FILE_PATH": "<MEMORY_FILE_PATH>"
+      }
     }
   }
 }
@@ -503,19 +442,31 @@ Run a trivial request against your actual local model:
 opencode run --model <your-provider>/<your-model> "say hi in one word"
 ```
 
-To check what actually got sent, enable `hook-logger` for this one run (add `"@kealthas-dev/opencode-hook-logger"` to the `plugin` array, step 5). It logs the system prompt blocks of every request as one JSON line; look at `output.system` in the last line:
+`opencode mcp list` should show each enabled server connected.
+
+To check what actually got sent, enable `hook-logger` (step 5), run the request again and look at the last logged model request:
 
 ```bash
-tail -n 1 ~/opencode-hook-output/experimental.chat.system.transform.jsonl
+tail -n 1 ~/opencode-hook-output/session.http.request.jsonl
 ```
 
-Confirm: the first block should be the content of `system-prompt.txt` (not the original hand-holding `default.txt` identity paragraph), and should still have an `<env>` block further down with the real working directory/platform/date. If it still looks like the original verbose default, the `agent.prompt` config wasn't picked up — check for a JSON syntax error in `opencode.json` first.
+Its `payload.body` should start the system message with the content of `system-prompt.txt`, not opencode's built-in prompt, and list tools by name (`read`, `edit`, `shell`, `subagent`, plus the MCP tools). If the prompt is the built-in one, the `agents.<id>.system` setting was not picked up — check `opencode debug agents` and the JSON syntax of `opencode.json`. Remove `hook-logger` afterwards.
 
-If you installed any plugin (steps 4/5) and `opencode run` errors out instead, that's more likely this machine's `npm install` failing against its registry (network/proxy issue, same class of failure as steps 6-12) than a problem with the prompt override itself — check `opencode debug config` output for a `plugin_origins` entry resolving correctly before assuming the whole setup is broken.
+## 14. Upgrade opencode
 
-## 14. Cleanup (optional)
+Always run the newest release. The built-in update check is off (step 2), so upgrade through the internal npm registry:
 
-`$SRC_DIR` (the extracted zip) and the original zip file can be deleted once `$CONFIG_DIR/system-prompt.txt` and the globally-installed `@kealthas-dev/opencode-oracle-query`/`@kealthas-dev/opencode-loki-query`/`@kealthas-dev/opencode-mcp-java-lsp`/`@kealthas-dev/opencode-mcp-spring-lsp`/`@kealthas-dev/opencode-mysql-query`/`@kealthas-dev/opencode-redis-query`/`@modelcontextprotocol/server-memory` (whichever of steps 6-12 were installed — nothing under `$SRC_DIR` to clean up for any of them, they're global installs, not copied-in source trees) are in place — those are the only files that matter going forward. Steps 4/5's plugins install themselves into `$CACHE_DIR/packages/<name>@latest/` the first time opencode runs with them configured — nothing under `$SRC_DIR` to clean up for those either. Step 12's redis-mcp-server isn't installed at all in the same sense — `uvx` caches it under its own directory (`uv cache dir`) and re-resolves `@latest` on every spawn — nothing under `$SRC_DIR` for that either. Ask the human running this before deleting anything, don't assume.
+```bash
+opencode service stop
+npm install -g --allow-scripts=@opencode/cli @opencode/cli@latest
+opencode --version
+```
+
+This path is not yet confirmed on this machine; report what happens. Stopping the background service first avoids Windows keeping the old files locked.
+
+## 15. Cleanup (optional)
+
+`$SRC_DIR` (the extracted zip) and the original zip file can be deleted once `$CONFIG_DIR/system-prompt.txt` and the globally-installed packages from steps 6-12 are in place — the global installs are not copied-in source trees, and plugins live in opencode's own cache, so nothing under `$SRC_DIR` is needed afterwards. Ask the human running this before deleting anything, don't assume.
 
 ## Report back
 
@@ -523,18 +474,19 @@ State plainly, as a checklist:
 
 - Did `opencode.json` already exist (merged) or get created fresh (copied)?
 - Did step 13 confirm the custom prompt is actually being sent? If not, what did the output look like instead?
-- Which `plugin` entries got installed, and did `npm install` against this machine's registry succeed cleanly for them?
+- Which plugins did `opencode plugin list` show, if any were enabled?
 - Did steps 6-12's `npm install` succeed against the internal registry, and did each command's check print what the step says it should? For steps 8/9: were `python3`/JDK 21+ `java` already present, or did they need manually transferring in (see step 8's note)?
 - If step 11 was installed: did `npm install -g` put `mcp-server-memory` on `PATH`? Did the model actually call the memory tools during step 13, or does `deploy/system-prompt.txt`'s `# Memory` section need stronger wording for this model?
+- If step 14 was run: did the upgrade work through the internal registry?
 
 ## Updating the installed packages later
 
-All the packages share this repo's one version number and get bumped together on every release, even a package whose own code didn't change (see [docs/npm-publishing.md](docs/npm-publishing.md) for why) — so update them together rather than tracking which one actually changed. Name them explicitly instead of a blanket `npm update -g`, which would also touch every other global npm package on this machine unrelated to this repo.
+All the packages share this repo's one version number and get bumped together on every release, even a package whose own code didn't change (see [docs/npm-publishing.md](docs/npm-publishing.md) for why) — so update them together rather than tracking which one actually changed. Name them explicitly instead of a blanket `npm update -g`, which would also touch every other global npm package on this machine unrelated to this repo. Plugins need nothing here (step 4).
 
 **Stop `java-lsp` and `spring-lsp` first, if they are running.** They are the only ones that stay running between uses: on Windows especially, `npm install -g` needs to remove/replace the old package's files, and a still-running `opencode-mcp-*` process holds those files locked — updating first and restarting after (the wrong order) fails with an `EPERM`/`rmdir` error, not a clean update. The four commands (`oracle`, `loki`, `mysql`, `redis`) have nothing running between uses and update in place. Then:
 
 ```bash
-npm install -g @kealthas-dev/opencode-oracle-query @kealthas-dev/opencode-loki-query @kealthas-dev/opencode-mysql-query @kealthas-dev/opencode-redis-query @kealthas-dev/opencode-mcp-java-lsp @kealthas-dev/opencode-mcp-spring-lsp
+npm install -g @kealthas-dev/opencode-oracle-query@latest @kealthas-dev/opencode-loki-query@latest @kealthas-dev/opencode-mysql-query@latest @kealthas-dev/opencode-redis-query@latest @kealthas-dev/opencode-mcp-java-lsp@latest @kealthas-dev/opencode-mcp-spring-lsp@latest
 ```
 
 Then re-run each of `java-lsp` and `spring-lsp`'s start commands from steps 8-9 to pick the update back up. If an `EPERM` happens anyway (a lock survives the killed process, or antivirus is holding the directory open), the leftover is at `%APPDATA%\npm\node_modules\@kealthas-dev\opencode-mcp-<name>` on Windows — delete that directory by hand, then re-run the `npm install -g` command above.

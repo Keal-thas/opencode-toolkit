@@ -28,11 +28,11 @@ If a target machine has neither Edge nor Chrome and the CDN is unreachable, the 
 
 `--browser` is read once at process startup; there's no tool call that changes it mid-session (`browser_get_config` only reports the resolved config back, it doesn't let you set it). Switching Edge ↔ Chrome means restarting the MCP server process with a different `--browser` value. Deliberately not worked around by running two permanently-resident instances on different ports — the restart cost is small enough on a single-user setup that the extra permanently-running browser process isn't worth it.
 
-## Permission split: opencode's `permission` config, not a package flag
+## Permission split: opencode's `permissions` rules, not a package flag
 
-`@playwright/mcp` has no built-in "read-only mode" flag — all capability groups (`--caps=core,tabs,config,network,storage,devtools,vision,pdf,testing`) stay enabled, and the read/write split is enforced one layer up, in opencode's own `permission` config, matched against the tool names directly (wildcard patterns work the same for MCP tools as built-ins — `docs/opencode-docs-reference/agents.mdx`'s note on this). Read-only tools (snapshot, screenshot, console messages, find, get_config, network reads, route_list, cookie/storage reads, storage_state, pdf_save, generate_locator) are `allow`; everything else — navigation, clicks, typing, `evaluate`/`run_code_unsafe`, form fills, cookie/storage writes, tabs — falls through to a trailing `"playwright_*": "ask"` catch-all. Rule order matters: opencode uses last-matching-rule-wins, so the specific `allow` entries have to come before the catch-all, not after.
+`@playwright/mcp` has no built-in "read-only mode" flag — all capability groups (`--caps=core,tabs,config,network,storage,devtools,vision,pdf,testing`) stay enabled, and the read/write split is enforced one layer up, in opencode's `permissions` rules, matched against the tool names (`playwright_<tool>`, wildcards allowed). A `playwright_*` `ask` catch-all comes first, then `allow` rules for the read-only tools (snapshot, screenshot, console messages, find, get_config, network reads, route_list, cookie/storage reads, storage_state, pdf_save, generate_locator): the last matching rule wins, so everything else — navigation, clicks, typing, `evaluate`/`run_code_unsafe`, form fills, cookie/storage writes, tabs — asks.
 
-This mirrors `cli/redis/`'s "the safety boundary lives one layer below the tool surface, not in the package itself" shape — there it's a Redis ACL user, here it's the opencode permission config — just with opencode itself as that layer instead of the target system, since there's no ACL concept to borrow from a browser.
+This mirrors `cli/redis/`'s "the safety boundary lives one layer below the tool surface, not in the package itself" shape — there it's a Redis ACL user, here it's the opencode permission rules — just with opencode itself as that layer instead of the target system, since there's no ACL concept to borrow from a browser.
 
 ## Other launch flags decided
 
@@ -47,9 +47,12 @@ This mirrors `cli/redis/`'s "the safety boundary lives one layer below the tool 
 
 Same shape as `redis` — `@playwright/mcp` is stdio-only by default (it only gains HTTP/SSE transport with an explicit `--host`/`--port`, not needed here), so opencode spawns and owns the process directly. `command` invokes the globally-installed bin directly (`playwright-mcp` — see Install above), the same pattern the `memory` MCP server entry already uses, rather than `npx`:
 
+Under `mcp.servers`:
+
 ```json
 "playwright": {
   "type": "local",
+  "codemode": false,
   "command": [
     "playwright-mcp",
     "--browser", "msedge",
@@ -57,31 +60,30 @@ Same shape as `redis` — `@playwright/mcp` is stdio-only by default (it only ga
     "--isolated",
     "--caps", "core,tabs,config,network,storage,devtools,vision,pdf,testing",
     "--image-responses", "omit"
-  ],
-  "enabled": true
+  ]
 }
 ```
 
 `--headless` — not discussed until it surfaced as a real requirement while writing the docker sandbox test (headed mode has no display to attach to there, and this deployment's actual use case is an unattended agent driving the browser, not a human watching it), so headless is the right default for the real Windows target too, not just the sandbox. Defaults to headed mode if omitted.
 
-Plus, in the top-level `permission` block:
+Plus, appended to the top-level `permissions` list, in this order:
 
 ```json
-"playwright_browser_snapshot": "allow",
-"playwright_browser_take_screenshot": "allow",
-"playwright_browser_console_messages": "allow",
-"playwright_browser_find": "allow",
-"playwright_browser_get_config": "allow",
-"playwright_browser_network_request*": "allow",
-"playwright_browser_route_list": "allow",
-"playwright_browser_cookie_get": "allow",
-"playwright_browser_cookie_list": "allow",
-"playwright_browser_*storage_get": "allow",
-"playwright_browser_*storage_list": "allow",
-"playwright_browser_storage_state": "allow",
-"playwright_browser_pdf_save": "allow",
-"playwright_browser_generate_locator": "allow",
-"playwright_*": "ask"
+{ "action": "playwright_*", "resource": "*", "effect": "ask" },
+{ "action": "playwright_browser_snapshot", "resource": "*", "effect": "allow" },
+{ "action": "playwright_browser_take_screenshot", "resource": "*", "effect": "allow" },
+{ "action": "playwright_browser_console_messages", "resource": "*", "effect": "allow" },
+{ "action": "playwright_browser_find", "resource": "*", "effect": "allow" },
+{ "action": "playwright_browser_get_config", "resource": "*", "effect": "allow" },
+{ "action": "playwright_browser_network_request*", "resource": "*", "effect": "allow" },
+{ "action": "playwright_browser_route_list", "resource": "*", "effect": "allow" },
+{ "action": "playwright_browser_cookie_get", "resource": "*", "effect": "allow" },
+{ "action": "playwright_browser_cookie_list", "resource": "*", "effect": "allow" },
+{ "action": "playwright_browser_*storage_get", "resource": "*", "effect": "allow" },
+{ "action": "playwright_browser_*storage_list", "resource": "*", "effect": "allow" },
+{ "action": "playwright_browser_storage_state", "resource": "*", "effect": "allow" },
+{ "action": "playwright_browser_pdf_save", "resource": "*", "effect": "allow" },
+{ "action": "playwright_browser_generate_locator", "resource": "*", "effect": "allow" }
 ```
 
 Not yet added to `deploy/opencode.jsonc.example` — deliberately held back until this gets tested end-to-end alongside the rest of the deployment, same as any other change there.
@@ -90,7 +92,7 @@ Not yet added to `deploy/opencode.jsonc.example` — deliberately held back unti
 
 **Verified in the docker sandbox, against a real headless Chromium — not yet against the real Windows target.** `tests/integration/mcp-playwright/playwright.test.mjs` spawns the real `@playwright/mcp` binary (`playwright-mcp`, globally installed in `docker/Dockerfile`) and drives it with a real `@modelcontextprotocol/sdk` `Client` against a fixture page served by the test itself (no external network dependency at test time): tool listing (spot-checks the read/write split documented above actually matches the real tool names, catching drift), a real `browser_navigate` + `browser_snapshot` round trip, a real `browser_click` that changes real DOM state (confirmed independently via `browser_evaluate`, not just trusting the click tool's own success report), `browser_console_messages` capturing a real `console.log` triggered by that click, and `--allowed-origins` actually blocking a disallowed navigation (not just documented as a caveat — observed the navigation itself come back as an error). All 5 pass. Wired into `tests/run-in-container.sh`, so it's part of `./tests/run-all.sh` going forward.
 
-The sandbox's Linux base image can't exercise the `msedge`/`chrome` channel path that matters for the actual Windows target — the test above uses `--browser chromium` (the bundled default), a different code path from what production will actually use — so the CDN-reachability and `msedge`/`chrome` channel-selection questions from the Install/Browser-selection sections above are still open, and `opencode.json`'s tolerance for an unrecognized `"#"`-keyed comment field is still unconfirmed. Not yet added to `deploy/opencode.jsonc.example` for the same reason.
+The sandbox's Linux base image can't exercise the `msedge`/`chrome` channel path that matters for the actual Windows target — the test above uses `--browser chromium` (the bundled default), a different code path from what production will actually use — so the CDN-reachability and `msedge`/`chrome` channel-selection questions from the Install/Browser-selection sections above are still open, and these opencode settings have not been tried in a running opencode. Not yet added to `deploy/opencode.jsonc.example` for the same reason.
 
 **Two real bugs found while verifying this, not assumed from the README:**
 

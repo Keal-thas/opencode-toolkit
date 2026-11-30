@@ -2,7 +2,7 @@
 # Meant to run *inside* the docker/ dev sandbox (see tests/README.md) -
 # not against whatever node/bash happens to be on the host. Covers
 # everything that needs no live opencode/model server: the plugin unit
-# tests, the guard-plugins and verifier-agent integration tests (a real
+# tests, the plugins and verifier-agent integration tests (a real
 # opencode with a fake model provider), the oracle, loki, mysql and redis
 # command tests (each needs its real instance, all reachable here because
 # the shared `oracle`/`loki`/`mysql`/`redis` services are started separately
@@ -17,13 +17,6 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 echo "== unit tests (node --test) =="
-# plugins/llm-review-gate/ is the one plugin in this repo with a real
-# runtime dependency (zod, for its review_verdict tool's argument schema -
-# every other plugin here is zero-runtime-dependency by design, see its
-# package.json) - install it before its unit test tries to import the
-# plugin module.
-(cd plugins/llm-review-gate && npm install --no-audit --no-fund)
-
 # Explicit glob, not a bare directory: Node 20 auto-detected "tests/unit"
 # as a directory to scan for test files, but Node 22 (this sandbox's
 # base image as of 2026-09-13, see docker/notes.md) does not -
@@ -33,8 +26,8 @@ echo "== unit tests (node --test) =="
 node --test tests/unit/*.test.mjs
 
 echo
-echo "== guard plugins integration test (loop-guard and path-guard in a real opencode) =="
-node tests/integration/guard-plugins.test.mjs
+echo "== plugins integration test (every plugin in a real opencode, fake model) =="
+node tests/integration/plugins.test.mjs
 
 echo
 echo "== verifier agent integration test (real opencode, fake model) =="

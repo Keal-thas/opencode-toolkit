@@ -17,6 +17,7 @@ Single-person project used across multiple machines — these preferences are gi
 
 - **Prefer the simplest correct design over the smallest diff, including discarding existing work — especially when a platform/library already provides a mechanism natively, don't hand-roll it.**
 - **No backward-compatibility constraint — breaking changes are fine.** Don't add compat shims, feature flags, or legacy fallbacks just to avoid one. Extends to the packages this repo publishes to public registries (npm, etc., see [docs/npm-publishing.md](docs/npm-publishing.md)): only `latest` is looked at or maintained, so publish/bump versions freely without worrying about older-version deprecation ceremony or preserving behavior for anyone pinned to an old version (confirmed 2026-09-26, Franco).
+- **Follow the latest opencode, never pin it.** Install and depend on `latest` for opencode and its packages; Franco keeps every machine on the newest release, and freshness wins over compatibility.
 
 ### Docs & writing style
 
@@ -30,7 +31,7 @@ Single-person project used across multiple machines — these preferences are gi
 
 - **kebab-case everywhere, except the conventional entry files** (`README.md`, `CLAUDE.md`, `SETUP.md`, `TODO.md`).
 - **Don't repeat the directory's category in a file name** (`docker/notes.md`, not `docker/docker-notes.md`), and don't use ordinal prefixes unless the order is the point.
-- **One word, one meaning.** `probe` is a black-box check of opencode itself (`tests/capability-probes/*.probe.mjs`), while `verifier` is the read-only reviewer subagent in `deploy/opencode.jsonc.example`.
+- **One word, one meaning.** `verifier` is the read-only reviewer subagent in `deploy/opencode.jsonc.example`.
 - **`.zh` marks a Chinese file; a Chinese mirror of an English file shares its base name** (`SETUP.md` / `SETUP.zh.md`).
 - **npm packages are `@kealthas-dev/opencode-<plugin>`, `@kealthas-dev/opencode-mcp-<server>` and `@kealthas-dev/opencode-<name>-query` (the commands in `cli/`); config lives in `~/.config/kealthas-dev/<package>/`; the env var is `<NAME>_CONFIG_ENV`.** The package name is part of the config path, so a rename is a deployment change, not just a repo change.
 
@@ -75,7 +76,7 @@ Historical debugging/verification lessons live in [docs/lessons-learned.md](docs
 | `docker/` | dev/test sandbox — `.env` is intentionally committed, not secret; see `docker/notes.md` |
 | `plugins/` | opencode plugins, one npm package each — list in `plugins/README.md`; install mechanism in `docker/notes.md`'s Plugin loading section |
 | `mcp-servers/` | MCP servers, one per subdir — list in `mcp-servers/README.md`, backlog in `mcp-servers/TODO.md` |
-| `cli/` | commands the agent runs with `bash` to reach a database or log store (oracle, loki, mysql, redis), one per subdir — list in `cli/README.md` |
+| `cli/` | commands the agent runs in a shell to reach a database or log store (oracle, loki, mysql, redis), one per subdir — list in `cli/README.md` |
 | `docs/` | research notes, reference docs, the upstream opencode docs mirror |
 | `tests/` | test suite — `./tests/run-all.sh` is the entry point |
 | `memory/` | git-tracked project memory |

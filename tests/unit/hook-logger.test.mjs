@@ -1,6 +1,4 @@
-// plugins/hook-logger/hook-logger.ts computes its output directory from os.homedir()
-// at module-load time, so HOME must be pointed at a scratch dir *before*
-// the module is imported.
+// hook-logger.ts only touches what setup() receives, so it runs here with a fake context.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -12,51 +10,52 @@ process.env.HOME = fakeHome;
 // os.homedir() reads USERPROFILE on Windows (not HOME) - without this the plugin writes into the real home there.
 process.env.USERPROFILE = fakeHome;
 
-const { HookLogger } = await import("../../plugins/hook-logger/hook-logger.ts");
+const { default: plugin } = await import("../../plugins/hook-logger/hook-logger.ts");
 
 after(() => rm(fakeHome, { recursive: true, force: true }));
 
-test("writes a chat.message event as a JSONL line under $HOME/opencode-hook-output", async () => {
-  const hooks = await HookLogger();
-  await hooks["chat.message"]({ sessionID: "s1" }, { parts: [] });
-
-  const file = join(fakeHome, "opencode-hook-output", "chat.message.jsonl");
-  const lines = (await readFile(file, "utf-8")).trim().split("\n");
-  assert.equal(lines.length, 1);
-  const entry = JSON.parse(lines[0]);
-  assert.equal(entry.input.sessionID, "s1");
-  assert.ok(entry.ts, "each line should carry a timestamp");
+const hooks = {};
+const register = (domain) => ({ hook: async (name, fn) => { hooks[`${domain}.${name}`] = fn; } });
+const cleanup = await plugin.setup({
+  session: register("session"),
+  tool: register("tool"),
+  shell: register("shell"),
+  permission: register("permission"),
+  event: { subscribe: async function* () {} },
 });
 
-test("appends to the per-event file across calls instead of overwriting", async () => {
-  const hooks = await HookLogger();
-  await hooks.event({ event: { type: "a" } });
-  await hooks.event({ event: { type: "b" } });
+const lines = async (name) =>
+  (await readFile(join(fakeHome, "opencode-hook-output", `${name}.jsonl`), "utf-8")).trim().split("\n").map((l) => JSON.parse(l));
 
-  const file = join(fakeHome, "opencode-hook-output", "event.jsonl");
-  const lines = (await readFile(file, "utf-8")).trim().split("\n");
-  const types = lines.map((l) => JSON.parse(l).event.type);
-  assert.deepEqual(types, ["a", "b"]);
+test("appends each hook to its own file", async () => {
+  await hooks["tool.execute.before"]({ tool: "shell", n: 1 });
+  await hooks["tool.execute.before"]({ tool: "shell", n: 2 });
+  await hooks["session.prompt"]({ sessionID: "s1" });
+  assert.deepEqual((await lines("tool.execute.before")).map((l) => l.payload.n), [1, 2]);
+  assert.equal((await lines("session.prompt"))[0].payload.sessionID, "s1");
 });
 
-test("routes different hook names to their own file", async () => {
-  const hooks = await HookLogger();
-  await hooks["tool.execute.after"]({ tool: "bash" }, { output: "ok" });
+test("logs the request body without credentials and leaves the request usable", async () => {
+  const request = new Request("http://model.test/v1/chat/completions", { method: "POST", headers: { authorization: "Bearer abc" }, body: '{"model":"m"}' });
+  await hooks["session.http.request"]({ sessionID: "s1", request });
+  const [{ payload }] = await lines("session.http.request");
+  assert.equal(payload.body, '{"model":"m"}');
+  assert.equal(payload.headers.authorization, "[redacted]");
+  assert.equal(await request.text(), '{"model":"m"}');
+});
 
-  const file = join(fakeHome, "opencode-hook-output", "tool.execute.after.jsonl");
-  const entry = JSON.parse((await readFile(file, "utf-8")).trim());
-  assert.equal(entry.input.tool, "bash");
-  assert.equal(entry.output.output, "ok");
+test("logs environment variable names for shell, never their values", async () => {
+  await hooks["shell.create.before"]({ command: "env", env: { API_TOKEN: "abc" } });
+  const [{ payload }] = await lines("shell.create.before");
+  assert.deepEqual(payload.envNames, ["API_TOKEN"]);
+  assert.doesNotMatch(JSON.stringify(payload), /abc/);
 });
 
 test("serializes circular references as a marker instead of throwing", async () => {
-  const hooks = await HookLogger();
-  const circular = { tool: "bash" };
+  const circular = { tool: "read" };
   circular.self = circular;
-
-  await assert.doesNotReject(() => hooks["tool.execute.before"](circular, {}));
-
-  const file = join(fakeHome, "opencode-hook-output", "tool.execute.before.jsonl");
-  const entry = JSON.parse((await readFile(file, "utf-8")).trim());
-  assert.equal(entry.input.self, "[Circular]");
+  await assert.doesNotReject(() => hooks["tool.execute.after"](circular));
+  assert.equal((await lines("tool.execute.after"))[0].payload.self, "[Circular]");
 });
+
+test("returns a cleanup function", () => assert.equal(typeof cleanup, "function"));

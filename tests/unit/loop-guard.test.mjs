@@ -1,88 +1,97 @@
-// loop-guard.ts only reads what opencode passes to its hooks, so it runs here with plain objects - no opencode, no model.
+// loop-guard.ts only reads what opencode passes to its hooks, so it runs here with a fake context - no opencode, no model.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { LoopGuard } = await import("../../plugins/loop-guard/loop-guard.ts");
+const { default: plugin } = await import("../../plugins/loop-guard/loop-guard.ts");
 
-// Drives one tool call through the hooks the way opencode does: before, then (if it did not throw and the tool succeeded) after.
-async function call(hooks, { tool = "read", args = { filePath: "/a" }, output = "same", sessionID = "s1", fail = false } = {}) {
-  const callID = `c${Math.random()}`;
-  await hooks["tool.execute.before"]({ tool, sessionID, callID }, { args });
-  if (fail) return { output: undefined };
-  const out = { title: "t", output, metadata: {} };
-  await hooks["tool.execute.after"]({ tool, sessionID, callID, args }, out);
-  return out;
+async function load() {
+  const hooks = {};
+  const register = (domain) => ({ hook: async (name, fn) => { hooks[`${domain}.${name}`] = fn; } });
+  await plugin.setup({ tool: register("tool"), session: register("session") });
+  return hooks;
 }
 
+// Drives one tool call through the hooks the way opencode does: before, then (if it did not throw) after.
+async function call(hooks, { tool = "read", input = { path: "/a" }, content = "same", sessionID = "s1", fail = false } = {}) {
+  await hooks["tool.execute.before"]({ tool, sessionID, input });
+  const after = fail ? { tool, sessionID, input, status: "error", error: new Error("no") } : { tool, sessionID, input, status: "completed", result: { content } };
+  await hooks["tool.execute.after"](after);
+  return after.result?.content;
+}
+
+const text = (content) => (typeof content === "string" ? content : content.map((c) => c.text).join(""));
+
 test("appends a notice from the 3rd identical call with an identical result", async () => {
-  const hooks = await LoopGuard();
-  assert.equal((await call(hooks)).output, "same");
-  assert.equal((await call(hooks)).output, "same");
-  const third = await call(hooks);
-  assert.match(third.output, /^same\n\n\[REPEATED TOOL CALL - STOP\]/);
+  const hooks = await load();
+  assert.equal(await call(hooks), "same");
+  assert.equal(await call(hooks), "same");
+  assert.match(await call(hooks), /^same\n\n\[REPEATED TOOL CALL - STOP\]/);
+});
+
+test("appends the notice to list content as one more text part", async () => {
+  const hooks = await load();
+  const content = [{ type: "text", text: "same" }];
+  await call(hooks, { content });
+  await call(hooks, { content });
+  const third = await call(hooks, { content });
+  assert.equal(third.length, 2);
+  assert.match(text(third), /REPEATED TOOL CALL/);
+  assert.equal(content.length, 1, "the original result is not mutated");
 });
 
 test("the notice does not make the next identical result look like a change", async () => {
-  const hooks = await LoopGuard();
+  const hooks = await load();
   for (let i = 0; i < 3; i++) await call(hooks);
-  const fourth = await call(hooks);
-  assert.match(fourth.output, /\[REPEATED TOOL CALL - STOP\]/);
-  assert.equal(fourth.output.match(/REPEATED TOOL CALL/g).length, 1);
+  assert.equal((await call(hooks)).match(/REPEATED TOOL CALL/g).length, 1);
 });
 
 test("a different result restarts the run, so a legitimate re-read never accumulates", async () => {
-  const hooks = await LoopGuard();
-  await call(hooks, { output: "v1" });
-  await call(hooks, { output: "v1" });
-  await call(hooks, { output: "v2" });
-  const out = await call(hooks, { output: "v2" });
-  assert.equal(out.output, "v2");
+  const hooks = await load();
+  await call(hooks, { content: "v1" });
+  await call(hooks, { content: "v1" });
+  await call(hooks, { content: "v2" });
+  assert.equal(await call(hooks, { content: "v2" }), "v2");
 });
 
 test("different arguments restart the run, and key order does not matter", async () => {
-  const hooks = await LoopGuard();
-  await call(hooks, { args: { a: 1, b: 2 } });
-  await call(hooks, { args: { b: 2, a: 1 } });
-  const third = await call(hooks, { args: { a: 1, b: 2 } });
-  assert.match(third.output, /REPEATED TOOL CALL/);
-  const other = await call(hooks, { args: { a: 1, b: 3 } });
-  assert.equal(other.output, "same");
+  const hooks = await load();
+  await call(hooks, { input: { a: 1, b: 2 } });
+  await call(hooks, { input: { b: 2, a: 1 } });
+  assert.match(await call(hooks, { input: { a: 1, b: 2 } }), /REPEATED TOOL CALL/);
+  assert.equal(await call(hooks, { input: { a: 1, b: 3 } }), "same");
 });
 
 test("refuses the 6th identical read-only call", async () => {
-  const hooks = await LoopGuard();
-  for (let i = 0; i < 5; i++) await call(hooks, { tool: "grep", args: { pattern: "x" } });
-  await assert.rejects(() => call(hooks, { tool: "grep", args: { pattern: "x" } }), /Refusing to run "grep"/);
-  // still refused until something different happens
-  await assert.rejects(() => call(hooks, { tool: "grep", args: { pattern: "x" } }), /Refusing/);
-  assert.equal((await call(hooks, { tool: "grep", args: { pattern: "y" } })).output, "same");
+  const hooks = await load();
+  const grep = { tool: "grep", input: { pattern: "x" } };
+  for (let i = 0; i < 5; i++) await call(hooks, grep);
+  await assert.rejects(() => call(hooks, grep), /Refusing to run "grep"/);
+  await assert.rejects(() => call(hooks, grep), /Refusing/);
+  assert.equal(await call(hooks, { tool: "grep", input: { pattern: "y" } }), "same");
 });
 
-test("counts failing calls too, since a failing tool never reaches the after hook", async () => {
-  const hooks = await LoopGuard();
+test("counts failing calls too", async () => {
+  const hooks = await load();
   for (let i = 0; i < 5; i++) await call(hooks, { fail: true });
   await assert.rejects(() => call(hooks, { fail: true }), /Refusing to run "read"/);
 });
 
 test("warns but never refuses a tool with side effects", async () => {
-  const hooks = await LoopGuard();
+  const hooks = await load();
   let last;
-  for (let i = 0; i < 8; i++) last = await call(hooks, { tool: "bash", args: { command: "make" } });
-  assert.match(last.output, /REPEATED TOOL CALL/);
+  for (let i = 0; i < 8; i++) last = await call(hooks, { tool: "shell", input: { command: "make" } });
+  assert.match(last, /REPEATED TOOL CALL/);
 });
 
 test("a new user message resets the session, and sessions are independent", async () => {
-  const hooks = await LoopGuard();
+  const hooks = await load();
   for (let i = 0; i < 5; i++) await call(hooks, { sessionID: "a" });
-  assert.equal((await call(hooks, { sessionID: "b" })).output, "same", "another session is unaffected");
-  await hooks["chat.message"]({ sessionID: "a" }, { parts: [] });
-  assert.equal((await call(hooks, { sessionID: "a" })).output, "same");
+  assert.equal(await call(hooks, { sessionID: "b" }), "same", "another session is unaffected");
+  await hooks["session.prompt"]({ sessionID: "a" });
+  assert.equal(await call(hooks, { sessionID: "a" }), "same");
 });
 
-test("ignores the task tool and non-string output", async () => {
-  const hooks = await LoopGuard();
-  for (let i = 0; i < 8; i++) assert.equal((await call(hooks, { tool: "task", args: { prompt: "x" } })).output, "same");
-  const out = { title: "t", output: { not: "a string" }, metadata: {} };
-  await hooks["tool.execute.before"]({ tool: "read", sessionID: "s9", callID: "x" }, { args: {} });
-  await assert.doesNotReject(() => hooks["tool.execute.after"]({ tool: "read", sessionID: "s9", callID: "x", args: {} }, out));
+test("ignores the subagent tool", async () => {
+  const hooks = await load();
+  for (let i = 0; i < 8; i++) assert.equal(await call(hooks, { tool: "subagent", input: { prompt: "x" } }), "same");
 });
