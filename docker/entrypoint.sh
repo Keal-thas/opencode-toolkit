@@ -44,7 +44,7 @@ EOF
 
 # Same pattern for cli/mysql/, generated from docker-compose.yml's
 # MYSQL_HOST/MYSQL_USER/MYSQL_PASSWORD/MYSQL_DATABASE into the single
-# connect-string shape the server actually reads (see its README's
+# connect-string shape the command reads (see its README's
 # Configuration section) - these are throwaway sandbox fixtures with no
 # reserved URI characters, so no percent-encoding needed here.
 mkdir -p /home/dev/.config/kealthas-dev/opencode-mysql-query

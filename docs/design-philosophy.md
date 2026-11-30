@@ -44,7 +44,7 @@ Small, in-scope decisions get made and acted on directly rather than escalated f
 
 ## Split a package by its actual installability boundary, not by convenience
 
-Every unit that needs to be independently installable by some other mechanism gets its own package, even when that multiplies the number of packages published together. opencode's plugin loader installs a bare package name directly from the registry, so each plugin has to be its own package for that mechanism to work at all — bundling them would prevent installing just one. Each MCP server is a separately deployed CLI process with its own runtime dependencies (one pulls in a heavyweight database driver that the others don't need), so merging them would force an unrelated dependency onto every install. All of them are still released together under one shared version bump, accepting redundant republishing of unchanged packages, specifically to avoid tracking independent version numbers across many files.
+Every unit that needs to be independently installable by some other mechanism gets its own package, even when that multiplies the number of packages published together. opencode's plugin loader installs a bare package name directly from the registry, so each plugin has to be its own package for that mechanism to work at all — bundling them would prevent installing just one. Each MCP server and each query command is installed on its own, with its own runtime dependencies (one pulls in a heavyweight database driver that the others don't need), so merging them would force an unrelated dependency onto every install. All of them are still released together under one shared version bump, accepting redundant republishing of unchanged packages, specifically to avoid tracking independent version numbers across many files.
 
 ## Duplication across independent packages is cheaper than coupling them
 
@@ -52,7 +52,7 @@ Each independently-published package (`plugins/*`, `mcp-servers/*`, `cli/*`) sta
 
 ## The offline target machine is a root constraint, not a series of unrelated decisions
 
-Several separate-looking choices — shipping the repo as a release zip, bundling language-server binaries into a package instead of downloading them at install time, pinning every third-party version instead of tracking latest — all trace back to the same fact: the machine this eventually runs on has no internet access. Treating that as one constraint that radiates outward, rather than as coincidentally-similar independent decisions, is what keeps the reasoning for any one of them consistent with the others.
+Several separate-looking choices — shipping the repo as a release zip, bundling language-server binaries into a package instead of downloading them at install time — all trace back to the same fact: the machine this eventually runs on has no internet access. Treating that as one constraint that radiates outward, rather than as coincidentally-similar independent decisions, is what keeps the reasoning for any one of them consistent with the others.
 
 ## Chinese documentation only where a human follows it step by step live
 

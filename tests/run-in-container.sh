@@ -38,7 +38,7 @@ echo "== oracle command integration test (real Oracle instance) =="
 # cli/oracle/ is its own npm package - its test lives alongside it (not
 # under tests/) so Node's module resolution finds its node_modules. It's
 # written in TypeScript (see its README's Design section), so the test needs
-# a build (dist/server.js) before it can spawn the compiled server.
+# a build (dist/cli.js) before it can run the compiled command.
 (cd cli/oracle && npm install --no-audit --no-fund && npm run build && npm test)
 
 echo
