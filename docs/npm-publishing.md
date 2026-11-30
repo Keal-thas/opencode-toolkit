@@ -1,22 +1,20 @@
-# Whole-repo npm publishing
+# Releases and npm publishing
 
 Linked from [CLAUDE.md](../CLAUDE.md)'s "Deep reference".
 
-## Why the root package exists
+## What a release produces
 
-The root `package.json` packages the entire git-tracked tree as `@kealthas-dev/opencode-toolkit` on public npmjs.com — not a real dependency for anything, purely a second download channel alongside the `v*`-tag GitHub Release zip (`.github/workflows/release.yml`). The restricted machine's internal npm mirror can then fetch it with `npm pack @kealthas-dev/opencode-toolkit@<version>`. `license: "UNLICENSED"` because public/downloadable here is a transfer mechanism, not an invitation for outside use.
-
-`scripts/publish-npm.sh` exports the current `HEAD` with `git archive` into a clean temp dir before publishing, avoiding sweeping local untracked files into the tarball. Keep the intentionally-empty root `.npmignore`: its presence stops npm from falling back to `.gitignore` and dropping gitignored-but-tracked payloads such as `docs/opencode-docs-reference/`.
+A `v*` tag runs `.github/workflows/release.yml`, which publishes the npm packages and creates a GitHub Release with a zip of the whole repo, `.git` included. The zip is how the repo reaches the target machine; the repo root itself is not an npm package.
 
 ## When to release
 
-Tagging is manual — whoever lands a change (an agent, per [CLAUDE.md](../CLAUDE.md)) pushes the tag; nothing auto-tags in CI. Because the root package packages the entire git-tracked tree, there is no such thing as a change that doesn't touch a published package, so every landing on `master` is unreleased until tagged.
+Tagging is manual — whoever lands a change (an agent, per [CLAUDE.md](../CLAUDE.md)) pushes the tag; nothing auto-tags in CI. Every landing on `master` is unreleased until tagged.
 
 After a merge to `master` lands: confirm `master` is synced with `origin/master`; if any generated/vendored file might have drifted, run `./scripts/refresh-generated-files.sh` first (see [generated-files.md](generated-files.md)); then `git tag vX.Y.Z && git push origin vX.Y.Z` (lightweight tag, matching the existing ones). Default to a patch bump; minor and major are deliberate manual choices, picked by hand rather than derived from commit types. A failed release is superseded by a new tag, never re-run — see below.
 
 ## One shared version number for every package
 
-**Pushing a `v*` tag is the single release trigger for every published npm package in this repo** — the root package plus every plugin in [plugins/README.md](../plugins/README.md) and every server we wrote in [mcp-servers/README.md](../mcp-servers/README.md) and every command in [cli/README.md](../cli/README.md); the exact set is the `for dir in …` list in `release.yml`. `memory` and `playwright` wrap official upstream packages unmodified, so there is nothing of ours to publish. `release.yml` loops over all of them:
+**Pushing a `v*` tag is the single release trigger for every published npm package in this repo** — every plugin in [plugins/README.md](../plugins/README.md) and every server we wrote in [mcp-servers/README.md](../mcp-servers/README.md) and every command in [cli/README.md](../cli/README.md); the exact set is the `for dir in …` list in `release.yml`. `memory` and `playwright` wrap official upstream packages unmodified, so there is nothing of ours to publish. `release.yml` loops over all of them:
 
 - sets each one's version from the tag (`npm pkg set version=...`), skipping any already published at that exact version so an accidental workflow re-run can't fail on packages that already went out
 - builds it first if its `package.json` has a `build` script (every `mcp-servers/*` and `cli/*` package in the loop — `npm ci && npm run build` before `npm publish`, since the published tarball is `dist/` [+ `vendor/*.tar.gz` for `java-lsp`/`spring-lsp`], not source)
@@ -26,7 +24,7 @@ None of the individual `package.json` `version` fields are meaningful on their o
 
 Since there is no variable or substitution mechanism in `package.json`, every package carries the literal `"version": "0.0.0"` as a sentinel meaning "set from the tag at publish time" — keeping the real version in 14 files would just be 14 copies to drift. `release.yml` overwrites it in its throwaway checkout (`npm pkg set version="$VERSION"`), and `tests/unit/release-versions.test.mjs` fails if any of them is set to anything else. The consequence: a local `npm publish`/`npm pack` in a package directory produces `0.0.0`, so a hand-published bootstrap build needs its real version set back by hand first (see below), then restored to `0.0.0`.
 
-The workflow must publish before building the GitHub Release zip, so the zip artifact can't get swept into the npm tarball.
+The workflow resets the checkout before building the zip, so build output and `node_modules` stay out of it.
 
 ## Bootstrapping a brand-new package
 

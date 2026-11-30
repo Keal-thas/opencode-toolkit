@@ -1,6 +1,6 @@
 # Setup instructions (for an agent to execute)
 
-Configure the local opencode installation on this machine to use a custom system prompt instead of the built-in default. Environment: git-bash on Windows, no public internet — an internal npm registry works for downloads (e.g. steps 6-10), but not for publishing anything. Step 12 needs PyPI instead (a different registry) — confirmed reachable too, see `docs/deployment-environment.md`. The repo arrives either as an extracted zip, or via `npm pack @kealthas-dev/opencode-toolkit` extracted to a `package/` directory (verify the package is actually published/mirrored first if using this route) — either way you end up with one plain extracted directory; step 0 just needs to find it. Don't `git clone` or fetch anything else over the network. Run each step's commands yourself, in order, and don't skip the verification step.
+Configure the local opencode installation on this machine to use a custom system prompt instead of the built-in default. Environment: git-bash on Windows, no public internet — an internal npm registry works for downloads (e.g. steps 6-10), but not for publishing anything. Step 12 needs PyPI instead (a different registry) — confirmed reachable too, see `docs/deployment-environment.md`. The repo arrives as the zip attached to the latest [GitHub Release](https://github.com/Keal-thas/opencode-toolkit/releases/latest), extracted into one plain directory; step 0 just needs to find it. Don't `git clone` or fetch anything else over the network. Run each step's commands yourself, in order, and don't skip the verification step.
 
 ## 0. Find the opencode config directory and the extracted source
 
@@ -17,16 +17,16 @@ CONFIG_DIR="$(opencode debug paths | awk '/^config/ {print $2}')"
 echo "$CONFIG_DIR"
 ```
 
-Now find where the extracted source landed, somewhere on this machine (Desktop, Downloads, wherever it was extracted to). Its name depends on how it got here: `opencode-toolkit-master` if it's the GitHub zip export (branch name appended, unless renamed), or `package` if it's an extracted `npm pack` tarball. Locate it, e.g.:
+Now find where the extracted source landed, somewhere on this machine (Desktop, Downloads, wherever it was extracted to). Its name starts with `opencode-toolkit` unless renamed. Locate it, e.g.:
 
 ```bash
-find ~/Desktop ~/Downloads -maxdepth 2 \( -iname "opencode-toolkit*" -o -iname "package" \) -type d 2>/dev/null
+find ~/Desktop ~/Downloads -maxdepth 2 -iname "opencode-toolkit*" -type d 2>/dev/null
 ```
 
 Set it as a variable — substitute the real path you found:
 
 ```bash
-SRC_DIR="/path/to/opencode-toolkit-master"
+SRC_DIR="/path/to/opencode-toolkit-vX.Y.Z-with-git"
 ls "$SRC_DIR"   # sanity check: should show README.md, deploy/, etc.
 ```
 

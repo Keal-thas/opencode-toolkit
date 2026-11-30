@@ -52,7 +52,7 @@ Each independently-published package (`plugins/*`, `mcp-servers/*`, `cli/*`) sta
 
 ## The offline target machine is a root constraint, not a series of unrelated decisions
 
-Several separate-looking choices — publishing to npm as a second channel alongside a GitHub release zip, bundling language-server binaries into a package instead of downloading them at install time, pinning every third-party version instead of tracking latest — all trace back to the same fact: the machine this eventually runs on has no internet access. Treating that as one constraint that radiates outward, rather than as coincidentally-similar independent decisions, is what keeps the reasoning for any one of them consistent with the others.
+Several separate-looking choices — shipping the repo as a release zip, bundling language-server binaries into a package instead of downloading them at install time, pinning every third-party version instead of tracking latest — all trace back to the same fact: the machine this eventually runs on has no internet access. Treating that as one constraint that radiates outward, rather than as coincidentally-similar independent decisions, is what keeps the reasoning for any one of them consistent with the others.
 
 ## Chinese documentation only where a human follows it step by step live
 
