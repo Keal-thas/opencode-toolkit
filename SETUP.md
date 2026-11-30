@@ -218,7 +218,7 @@ Per-server specifics:
 | | java-lsp (step 8) | spring-lsp (step 9) |
 |---|---|---|
 | Package | `@kealthas-dev/opencode-mcp-java-lsp` | `@kealthas-dev/opencode-mcp-spring-lsp` |
-| Prerequisites | `python3` + JDK 21+ `java` on `PATH`, separate from whatever JDK the analyzed project targets — neither confirmed present on the actual target machine yet | JDK 21+ `java` on `PATH` (no `python3` needed), and Maven (`mvn`) on `PATH` for a Maven project (see step 9) |
+| Prerequisites | `python3` + JDK 21+ `java` on `PATH`, separate from whatever JDK the analyzed project targets — install whichever is missing | JDK 21+ `java` on `PATH` (no `python3` needed), and Maven (`mvn`) on `PATH` for a Maven project (see step 9) |
 | Config env var | `JAVA_LSP_CONFIG_ENV` | `SPRING_LSP_CONFIG_ENV` |
 | Config file keys | `JAVA_LSP_WORKSPACE_ROOT` (project to analyze), `JDTLS_DATA_DIR` (jdtls's own index storage — a scratch dir, not the project root) — both required | `SPRING_LSP_WORKSPACE_ROOT` (project to analyze, required) |
 | Default port / override key | `8092` / `JAVA_LSP_MCP_PORT` | `8093` / `SPRING_LSP_MCP_PORT` |
