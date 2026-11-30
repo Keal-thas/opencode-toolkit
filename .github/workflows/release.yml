@@ -36,7 +36,7 @@ jobs:
           # only source of truth (see docs/npm-publishing.md). The "already
           # published?" check makes a workflow re-run for the same tag safe
           # (e.g. after the release step below fails transiently).
-          for dir in . plugins/hook-logger plugins/llm-review-gate plugins/loop-guard mcp-servers/java-lsp mcp-servers/spring-lsp cli/oracle cli/loki cli/mysql cli/redis; do
+          for dir in plugins/hook-logger plugins/llm-review-gate plugins/loop-guard mcp-servers/java-lsp mcp-servers/spring-lsp cli/oracle cli/loki cli/mysql cli/redis; do
             name=$(node -p "require('./$dir/package.json').name")
             if npm view "$name@$VERSION" version >/dev/null 2>&1; then
               echo "$name@$VERSION already published, skipping"
@@ -52,16 +52,17 @@ jobs:
               (cd "$dir" && npm ci && npm run build)
             fi
             echo "Publishing $name@$VERSION"
-            # --ignore-scripts: npm publish otherwise runs the package's
-            # own lifecycle scripts (e.g. root package.json's `prepare:
-            # husky`), which fail here since node_modules/husky was never
-            # installed for this package - none of these packages need
-            # lifecycle scripts to run for a publish anyway.
+            # --ignore-scripts: none of these packages need lifecycle
+            # scripts to run for a publish.
             (cd "$dir" && npm pkg set version="$VERSION" && npm publish --access public --ignore-scripts)
           done
 
       - name: Build zip with .git included
         run: |
+          # The zip is how the repo reaches the target machine: drop what
+          # publishing left behind (node_modules, dist, the version bumps).
+          git checkout -q -- .
+          git clean -qxfd
           repo="${GITHUB_REPOSITORY##*/}"
           tag="${GITHUB_REF_NAME}"
           out="${repo}-${tag}-with-git.zip"

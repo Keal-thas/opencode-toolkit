@@ -2,7 +2,7 @@
 
 A workspace for building on top of `opencode` (the CLI coding agent): a system-prompt override, custom opencode plugins, MCP servers for LAN-internal ops tooling and Java/Spring code intelligence.
 
-The target machine is Windows + git-bash with no internet. The repo is downloaded as a zip (or `npm pack @kealthas-dev/opencode-toolkit`) on a connected machine and carried over; everything below works offline from the extracted copy.
+The target machine is Windows + git-bash with no general internet access, only an internal npm mirror for packages. The repo reaches it as the zip attached to the latest [GitHub Release](https://github.com/Keal-thas/opencode-toolkit/releases/latest); deployment works from the extracted copy.
 
 - [SETUP.md](SETUP.md) — the deployment steps, written to be handed to an agent and executed one by one. [SETUP.zh.md](SETUP.zh.md) is the same steps at a glance, in Chinese.
 - This README — what each part is and why it looks the way it does.
@@ -21,7 +21,6 @@ The target machine is Windows + git-bash with no internet. The repo is downloade
 | `docs/` | Reference notes, design notes, lessons learned, and a local mirror of opencode's own docs; [docs/generated-files.md](docs/generated-files.md) lists every generated or vendored file |
 | `memory/` | Git-tracked project memory |
 | `scripts/` | Release and maintenance scripts |
-| `package.json` / `.npmignore` | Package the whole git-tracked tree as `@kealthas-dev/opencode-toolkit` on npm, as a second download channel for the target machine's internal npm mirror — [docs/npm-publishing.md](docs/npm-publishing.md) |
 
 ## System-prompt override
 

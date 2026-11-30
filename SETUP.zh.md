@@ -4,7 +4,7 @@
 
 ## 部署环境
 
-目标机器:没有公网,但有能下载(不能发布)的内网 npm 镜像,Windows + git-bash,opencode v2 已经装好。仓库以 zip 或 `npm pack @kealthas-dev/opencode-toolkit` 两种方式之一传过去,解压后是一个普通目录。
+目标机器:没有公网,但有能下载(不能发布)的内网 npm 镜像,Windows + git-bash,opencode v2 已经装好。仓库用最新 [GitHub Release](https://github.com/Keal-thas/opencode-toolkit/releases/latest) 里附带的 zip,解压后是一个普通目录。
 
 ## 关键步骤
 

@@ -1,15 +1,11 @@
 {
-  "name": "@kealthas-dev/opencode-toolkit",
-  "version": "0.0.0",
-  "private": false,
-  "description": "opencode tooling workspace (system-prompt override, opencode plugins, LAN-internal MCP servers), published whole as a single package purely as a download channel for the offline target machine's npm mirror - not a real dependency, not intended for outside reuse.",
+  "name": "opencode-toolkit",
+  "private": true,
+  "description": "opencode tooling workspace: system-prompt override, opencode plugins, MCP servers and query commands.",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
     "url": "https://github.com/Keal-thas/opencode-toolkit.git"
-  },
-  "publishConfig": {
-    "access": "public"
   },
   "scripts": {
     "prepare": "husky"
