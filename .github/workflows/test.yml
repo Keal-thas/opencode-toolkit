@@ -1,0 +1,33 @@
+name: test
+
+# The checks that need no database, opencode or JDK: the unit tests, and every package that is built
+# before publishing still compiling. release.yml calls this and publishes only when it passes. The
+# integration tests need the docker/ sandbox (tests/README.md); the language server tests have their
+# own workflow, lsp-tests.yml.
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Unit tests
+        run: node --test tests/unit/*.test.mjs
+      - name: Build every package that has a build step
+        run: |
+          for dir in cli/* mcp-servers/*; do
+            [ -f "$dir/package.json" ] || continue
+            echo "== $dir"
+            (cd "$dir" && npm ci --no-audit --no-fund && npm run build)
+          done

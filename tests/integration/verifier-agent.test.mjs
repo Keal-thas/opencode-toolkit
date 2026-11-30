@@ -2,7 +2,8 @@
 // Integration test for the `verifier` agent and the system-prompt override shipped in
 // deploy/opencode.jsonc.example, run through a real `opencode run` against a fake model
 // (lib/harness.mjs). It proves that the verifier is offered no edit or web tools, that a shell
-// command outside the allowlist does not run, and that the git commands its prompt names do.
+// command outside the allowlist does not run, that the git commands its prompt names do, and
+// that the main agent is refused the commands that delete or move files.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, access, rm } from "node:fs/promises";
@@ -96,4 +97,39 @@ test("the git commands the verifier prompt tells it to use run without asking", 
   assert.equal(results.length, commands.length, `all commands ran${dump()}`);
   assert.match(results[0], /M a\.txt/);
   assert.match(results[1], /\+two-changed-line/, `git diff HEAD shows the uncommitted change${dump()}`);
+});
+
+// The main agent under the example's permissions: one shell command, then a final answer.
+async function build(name, command) {
+  let step = 0;
+  const run = await runOpencode(join(workDir, name), {
+    config,
+    prepare: repo,
+    reply: (request) => {
+      if (request.toolNames.length === 0) return "title";
+      return step++ === 0 ? { tool: "shell", args: { command } } : "all done";
+    },
+  });
+  const result = run.requests.filter((r) => r.toolNames.length).at(-1)?.toolResults.at(-1) ?? "";
+  return { ...run, dump: () => `\n--- output ---\n${run.stdout}\n--- tool result ---\n${result}` };
+}
+
+for (const { name, command } of [
+  { name: "build-rm", command: "rm victim.txt" },
+  { name: "build-mv", command: "mv victim.txt moved.txt" },
+  { name: "build-git-rm", command: "git rm -q victim.txt" },
+  { name: "build-compound-rm", command: "git status && rm -f victim.txt" },
+  { name: "build-git-clean", command: "git clean -fdx" },
+]) {
+  test(`the main agent cannot remove or move files: \`${command}\` is refused`, async () => {
+    const { project, dump } = await build(name, command);
+    assert.equal(await exists(join(project, "victim.txt")), true, dump());
+    assert.equal(await exists(join(project, "new.txt")), true, dump());
+  });
+}
+
+test("the deny rules leave ordinary commands and quoted heredocs alone", async () => {
+  const command = "cat > out.txt <<'SQL'\nSELECT sid, serial# FROM v$session -- rm \\ `x`\nSQL";
+  const { project, dump } = await build("build-heredoc", command);
+  assert.match(await readFile(join(project, "out.txt"), "utf-8").catch(() => ""), /v\$session/, dump());
 });

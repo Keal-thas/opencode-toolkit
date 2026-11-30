@@ -23,7 +23,14 @@
     { "action": "execute", "resource": "*", "effect": "deny" },
     { "action": "automation_*", "resource": "*", "effect": "deny" },
     { "action": "generate_*", "resource": "*", "effect": "deny" },
-    { "action": "opencode_*", "resource": "*", "effect": "deny" }
+    { "action": "opencode_*", "resource": "*", "effect": "deny" },
+    // system-prompt.txt forbids deleting, renaming and moving files; these refuse the usual commands. Best effort: a script can still do it.
+    { "action": "shell", "resource": "rm *", "effect": "deny" },
+    { "action": "shell", "resource": "rmdir *", "effect": "deny" },
+    { "action": "shell", "resource": "mv *", "effect": "deny" },
+    { "action": "shell", "resource": "git rm *", "effect": "deny" },
+    { "action": "shell", "resource": "git mv *", "effect": "deny" },
+    { "action": "shell", "resource": "git clean *", "effect": "deny" }
   ],
   "agents": {
     "build": {
@@ -66,11 +73,7 @@
   // Opt-in plugins, see SETUP.md step 5. "@latest" makes opencode check for newer versions; a bare name stays on the first one installed.
   "plugins": [
     // Logs every hook as JSONL under ~/opencode-hook-output/, including the request actually sent to the model.
-    // "@kealthas-dev/opencode-hook-logger@latest",
-    // Adds a model call before every shell command and blocks it unless the answer is ALLOW.
-    // "@kealthas-dev/opencode-llm-review-gate@latest",
-    // Stops a model repeating the same tool call. Enable after validating against this machine's model.
-    // "@kealthas-dev/opencode-loop-guard@latest"
+    // "@kealthas-dev/opencode-hook-logger@latest"
   ],
   // "codemode": false lists a server's tools directly instead of having the model call them from JavaScript.
   "mcp": {

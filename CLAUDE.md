@@ -2,6 +2,10 @@
 
 See README.md for what this project does, TODO.md for what's next. This file is *how* to work on it.
 
+## Who this is for
+
+One person, working across several machines (a Mac for development, an offline Windows target). Technical: skip explaining standard tools. Chat is in Chinese, the repo is written in English, with ASCII punctuation even inside Chinese text. Notices structural rot quickly: duplicated config values, stale references, disorganized layouts, verbose prose.
+
 ## Preferences
 
 Single-person project used across multiple machines — these preferences are git-tracked here rather than in a machine-tied Claude Code memory file, so they hold regardless of where a session runs.
@@ -32,7 +36,6 @@ Single-person project used across multiple machines — these preferences are gi
 - **kebab-case everywhere, except the conventional entry files** (`README.md`, `CLAUDE.md`, `SETUP.md`, `TODO.md`).
 - **Don't repeat the directory's category in a file name** (`docker/notes.md`, not `docker/docker-notes.md`), and don't use ordinal prefixes unless the order is the point.
 - **One word, one meaning.** `verifier` is the read-only reviewer subagent in `deploy/opencode.jsonc.example`.
-- **`.zh` marks a Chinese file; a Chinese mirror of an English file shares its base name** (`SETUP.md` / `SETUP.zh.md`).
 - **npm packages are `@kealthas-dev/opencode-<plugin>`, `@kealthas-dev/opencode-mcp-<server>` and `@kealthas-dev/opencode-<name>-query` (the commands in `cli/`); config lives in `~/.config/kealthas-dev/<package>/`; the env var is `<NAME>_CONFIG_ENV`.** The package name is part of the config path, so a rename is a deployment change, not just a repo change.
 
 ### Config hygiene
@@ -58,7 +61,7 @@ Single-person project used across multiple machines — these preferences are gi
 
 ### Memory
 
-- **Never persist project notes in an AI tool's own per-machine/per-account store** — invisible from another machine, account, or clone. Everything goes in this file or `memory/`, both git-tracked.
+- **Never persist project notes in an AI tool's own per-machine/per-account store** — invisible from another machine, account, or clone. Everything goes in this file, which is git-tracked.
 
 ## Design philosophy
 
@@ -79,7 +82,6 @@ Historical debugging/verification lessons live in [docs/lessons-learned.md](docs
 | `cli/` | commands the agent runs in a shell to reach a database or log store (oracle, loki, mysql, redis), one per subdir — list in `cli/README.md` |
 | `docs/` | research notes, reference docs, the upstream opencode docs mirror |
 | `tests/` | test suite — `./tests/run-all.sh` is the entry point |
-| `memory/` | git-tracked project memory |
 | `scripts/` | release/maintenance scripts |
 
 ## Deep reference

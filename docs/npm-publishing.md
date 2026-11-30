@@ -14,7 +14,7 @@ After a merge to `master` lands: confirm `master` is synced with `origin/master`
 
 ## One shared version number for every package
 
-**Pushing a `v*` tag is the single release trigger for every published npm package in this repo** — every plugin in [plugins/README.md](../plugins/README.md) and every server we wrote in [mcp-servers/README.md](../mcp-servers/README.md) and every command in [cli/README.md](../cli/README.md); the exact set is the `for dir in …` list in `release.yml`. `memory` and `playwright` wrap official upstream packages unmodified, so there is nothing of ours to publish. `release.yml` loops over all of them:
+**Pushing a `v*` tag is the single release trigger for every published npm package in this repo** — every plugin in [plugins/README.md](../plugins/README.md) and every server we wrote in [mcp-servers/README.md](../mcp-servers/README.md) and every command in [cli/README.md](../cli/README.md); the exact set is the `for dir in …` list in `release.yml`. `memory` and `playwright` wrap official upstream packages unmodified, so there is nothing of ours to publish. `release.yml` runs `test.yml` (unit tests and every package build) first, then loops over all of them:
 
 - sets each one's version from the tag (`npm pkg set version=...`), skipping any already published at that exact version so an accidental workflow re-run can't fail on packages that already went out
 - builds it first if its `package.json` has a `build` script (every `mcp-servers/*` and `cli/*` package in the loop — `npm ci && npm run build` before `npm publish`, since the published tarball is `dist/` [+ `vendor/*.tar.gz` for `java-lsp`/`spring-lsp`], not source)
