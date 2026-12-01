@@ -20,11 +20,7 @@ cp deploy/verifier-prompt.txt ~/.config/opencode/
 cp deploy/opencode.jsonc.example ~/.config/opencode/opencode.jsonc
 ```
 
-Set a Windows user environment variable so opencode does not try to download its model catalog. It applies to every way of starting opencode, in terminals opened afterwards, so reopen Git Bash.
-
-```bash
-setx OPENCODE_DISABLE_MODELS_FETCH 1
-```
+Set the environment variable `OPENCODE_DISABLE_MODELS_FETCH=1`, so opencode does not try to download its model catalog.
 
 Then change these in `~/.config/opencode/opencode.jsonc`:
 
