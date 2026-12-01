@@ -18,7 +18,12 @@ mkdir -p ~/.config/opencode
 cp deploy/system-prompt.txt ~/.config/opencode/
 cp deploy/verifier-prompt.txt ~/.config/opencode/
 cp deploy/opencode.jsonc.example ~/.config/opencode/opencode.jsonc
-opencode service set env OPENCODE_DISABLE_MODELS_FETCH 1
+```
+
+Set a Windows user environment variable so opencode does not try to download its model catalog. It applies to every way of starting opencode, in terminals opened afterwards, so reopen Git Bash.
+
+```bash
+setx OPENCODE_DISABLE_MODELS_FETCH 1
 ```
 
 Then change these in `~/.config/opencode/opencode.jsonc`:
