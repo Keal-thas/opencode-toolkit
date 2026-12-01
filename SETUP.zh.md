@@ -15,7 +15,8 @@ opencode --version
 
 ```bash
 mkdir -p ~/.config/opencode
-cp deploy/system-prompt.txt deploy/verifier-prompt.txt ~/.config/opencode/
+cp deploy/system-prompt.txt ~/.config/opencode/
+cp deploy/verifier-prompt.txt ~/.config/opencode/
 cp deploy/opencode.jsonc.example ~/.config/opencode/opencode.jsonc
 opencode service set env OPENCODE_DISABLE_MODELS_FETCH 1
 ```
@@ -102,7 +103,8 @@ scripts/windows-preflight.sh
 ```
 
 ```bash
-npm install -g @kealthas-dev/opencode-mcp-java-lsp @kealthas-dev/opencode-mcp-spring-lsp
+npm install -g @kealthas-dev/opencode-mcp-java-lsp
+npm install -g @kealthas-dev/opencode-mcp-spring-lsp
 ```
 
 `~/.config/kealthas-dev/opencode-mcp-java-lsp/config.json` ([说明](mcp-servers/java-lsp/README.md))
@@ -153,7 +155,13 @@ tail -n 1 ~/opencode-hook-output/session.http.request.jsonl
 ```bash
 opencode service stop
 npm install -g --allow-scripts=@opencode/cli @opencode/cli@latest
-npm install -g @modelcontextprotocol/server-memory@latest @kealthas-dev/opencode-oracle-query@latest @kealthas-dev/opencode-mysql-query@latest @kealthas-dev/opencode-loki-query@latest @kealthas-dev/opencode-redis-query@latest @kealthas-dev/opencode-mcp-java-lsp@latest @kealthas-dev/opencode-mcp-spring-lsp@latest
+npm install -g @modelcontextprotocol/server-memory@latest
+npm install -g @kealthas-dev/opencode-oracle-query@latest
+npm install -g @kealthas-dev/opencode-mysql-query@latest
+npm install -g @kealthas-dev/opencode-loki-query@latest
+npm install -g @kealthas-dev/opencode-redis-query@latest
+npm install -g @kealthas-dev/opencode-mcp-java-lsp@latest
+npm install -g @kealthas-dev/opencode-mcp-spring-lsp@latest
 ```
 
 最后下载新的 zip, 按第 2 步重新复制两个提示词文件. `deploy/opencode.jsonc.example` 如果有改动, 手动合并到自己的配置里.
