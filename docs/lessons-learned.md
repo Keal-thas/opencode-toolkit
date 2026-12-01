@@ -13,6 +13,7 @@ Debugging and verification findings that do not follow from reading the code, as
 
 ## opencode
 
+- **`glob` and `grep` skip a gitignored directory; `read` does not.** On 2.4.3, `glob **/*` and `grep` miss `.local/`, `glob .local/**/*` finds nothing, and `path: ".local"` finds the files (`hidden: true` also does for `glob`). `read` on a directory lists hidden and ignored entries, one level.
 - **opencode v2 loads plugins and MCP servers asynchronously.** Right after the background service starts, `opencode plugin list` and `opencode mcp list` can be empty even though both load fine seconds later, and `--standalone` shows nothing. Retry before concluding that something failed.
 - **opencode v2 adds a large Code Mode section to the system prompt unless `execute` is denied** (about 11k characters in a default setup, 2.4.3, measured with a fake provider), and denying only `execute` turns those tools into direct ones. The `automation_*`, `generate_*` and `opencode_*` actions have to be denied too (about 1.7k characters then).
 - **v1 and v2 are different npm packages.** `opencode-ai@latest` stays on 1.x; v2 is `@opencode/cli`. A sandbox that tracks `latest` of the old name keeps passing while testing the wrong product.
