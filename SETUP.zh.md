@@ -2,9 +2,7 @@
 
 [English](SETUP.md)
 
-目标机: Windows, Git Bash, Node 20+, 无公网, npm 走内网镜像. 地址, 账号, 路径问人. 某步失败就报告.
-
-解压最新 [GitHub Release](https://github.com/Keal-thas/opencode-toolkit/releases/latest) 的 zip, 命令都在解压目录里执行.
+目标机是 Windows, 需要先装好 Git Bash 和 Node 20 以上版本, npm 配置成内网镜像. 从 [GitHub Release](https://github.com/Keal-thas/opencode-toolkit/releases/latest) 下载最新的 zip, 解压后在该目录打开 Git Bash.
 
 ## 1. 安装 opencode
 
@@ -13,7 +11,7 @@ npm install -g --allow-scripts=@opencode/cli @opencode/cli@latest
 opencode --version
 ```
 
-## 2. 拷贝配置
+## 2. 配置
 
 ```bash
 mkdir -p ~/.config/opencode
@@ -22,13 +20,13 @@ cp deploy/opencode.jsonc.example ~/.config/opencode/opencode.jsonc
 opencode service set env OPENCODE_DISABLE_MODELS_FETCH 1
 ```
 
-编辑 `~/.config/opencode/opencode.jsonc`:
+然后修改 `~/.config/opencode/opencode.jsonc` 里的这几处:
 
-- 取消 `model` 和 `providers` 的注释, 填服务地址和模型 ID. 保留 `"tools": true`.
-- `REPLACE_WITH_CONFIG_DIR` 换成这个目录的绝对路径 (`C:/Users/<name>/.config/opencode`).
-- 跳过第 5 步的话, 给 `java-lsp` 和 `spring-lsp` 加 `"disabled": true`.
+- 取消 `model` 和 `providers` 的注释, 填上模型服务的地址和模型 ID.
+- 把 `REPLACE_WITH_CONFIG_DIR` 换成配置目录的完整路径, 例如 `C:/Users/me/.config/opencode`.
+- 如果不装第 5 步的 Java 服务, 在 `java-lsp` 和 `spring-lsp` 里加上 `"disabled": true`.
 
-## 3. 安装 memory 服务
+## 3. memory 服务
 
 ```bash
 npm install -g @modelcontextprotocol/server-memory
@@ -36,7 +34,7 @@ npm install -g @modelcontextprotocol/server-memory
 
 ## 4. 数据库和日志命令
 
-按需安装:
+用哪个装哪个:
 
 ```bash
 npm install -g @kealthas-dev/opencode-oracle-query
@@ -45,16 +43,48 @@ npm install -g @kealthas-dev/opencode-loki-query
 npm install -g @kealthas-dev/opencode-redis-query
 ```
 
-配置: `~/.config/kealthas-dev/<命令名>/config.json`. 用只读账号.
+每个命令有自己的配置文件, 账号请用只读的.
 
-| 命令 | `config.json` | 详情 |
-|---|---|---|
-| `opencode-oracle-query` | `{"ORACLE_CONNECT_STRING": "...", "ORACLE_USER": "...", "ORACLE_PASSWORD": "..."}` | [README](cli/oracle/README.md) |
-| `opencode-mysql-query` | `{"MYSQL_CONNECT_STRING": "mysql://user:password@host:3306/database"}` (密码里的 `@ : / ? #` 和空格要做 percent-encoding) | [README](cli/mysql/README.md) |
-| `opencode-loki-query` | `{"LOKI_BASE_URL": "http://host:3100"}` (经 Grafana 访问见 README) | [README](cli/loki/README.md) |
-| `opencode-redis-query` | `{"REDIS_HOST": "...", "REDIS_PORT": 6379, "REDIS_USERNAME": "...", "REDIS_PASSWORD": "..."}`  | [README](cli/redis/README.md) |
+`~/.config/kealthas-dev/opencode-oracle-query/config.json` ([说明](cli/oracle/README.md))
 
-检查:
+```json
+{
+  "ORACLE_CONNECT_STRING": "host:1521/service",
+  "ORACLE_USER": "user",
+  "ORACLE_PASSWORD": "password"
+}
+```
+
+`~/.config/kealthas-dev/opencode-mysql-query/config.json` ([说明](cli/mysql/README.md))
+
+```json
+{
+  "MYSQL_CONNECT_STRING": "mysql://user:password@host:3306/database"
+}
+```
+
+密码里如果有 `@ : / ? #` 或空格, 要写成 URL 编码, 比如 `@` 写成 `%40`.
+
+`~/.config/kealthas-dev/opencode-loki-query/config.json` ([说明](cli/loki/README.md), 只能通过 Grafana 访问时也看这里)
+
+```json
+{
+  "LOKI_BASE_URL": "http://host:3100"
+}
+```
+
+`~/.config/kealthas-dev/opencode-redis-query/config.json` ([说明](cli/redis/README.md))
+
+```json
+{
+  "REDIS_HOST": "host",
+  "REDIS_PORT": 6379,
+  "REDIS_USERNAME": "user",
+  "REDIS_PASSWORD": "password"
+}
+```
+
+装好后试一下:
 
 ```bash
 echo "SELECT 1 AS one FROM dual" | opencode-oracle-query
@@ -65,7 +95,7 @@ echo "DBSIZE" | opencode-redis-query
 
 ## 5. Java 语言服务 (可选)
 
-需要 JDK 21+. `java-lsp` 还要 Python, `spring-lsp` 要 Maven 项目和 `mvn`.
+需要 JDK 21 以上. `java-lsp` 另外需要 Python, `spring-lsp` 只支持 Maven 项目, 需要能运行 `mvn`. 可以先用脚本检查环境:
 
 ```bash
 scripts/windows-preflight.sh
@@ -75,16 +105,26 @@ scripts/windows-preflight.sh
 npm install -g @kealthas-dev/opencode-mcp-java-lsp @kealthas-dev/opencode-mcp-spring-lsp
 ```
 
-配置: `~/.config/kealthas-dev/opencode-mcp-<name>/config.json`
+`~/.config/kealthas-dev/opencode-mcp-java-lsp/config.json` ([说明](mcp-servers/java-lsp/README.md))
 
-| 服务 | `config.json` | 详情 |
-|---|---|---|
-| `java-lsp` | `{"JAVA_LSP_WORKSPACE_ROOT": "C:/work/project", "JDTLS_DATA_DIR": "C:/work/jdtls-data"}` | [README](mcp-servers/java-lsp/README.md) |
-| `spring-lsp` | `{"SPRING_LSP_WORKSPACE_ROOT": "C:/work/project"}` | [README](mcp-servers/spring-lsp/README.md) |
+```json
+{
+  "JAVA_LSP_WORKSPACE_ROOT": "C:/work/project",
+  "JDTLS_DATA_DIR": "C:/work/jdtls-data"
+}
+```
 
-`PATH` 上的 `java` 低于 21, 或项目用 JDK 8: 按 README 配 JDK.
+`~/.config/kealthas-dev/opencode-mcp-spring-lsp/config.json` ([说明](mcp-servers/spring-lsp/README.md))
 
-各开一个终端运行, 不要关. 改配置后重启.
+```json
+{
+  "SPRING_LSP_WORKSPACE_ROOT": "C:/work/project"
+}
+```
+
+如果默认的 `java` 版本低于 21, 或者项目用的是 JDK 8, 还要按说明指定 JDK 路径.
+
+两个服务各开一个终端运行, 使用期间不要关. 改过配置要重启.
 
 ```bash
 opencode-mcp-java-lsp
@@ -94,15 +134,13 @@ opencode-mcp-java-lsp
 opencode-mcp-spring-lsp
 ```
 
-## 6. 验证
+## 6. 检查
 
 ```bash
 scripts/target-check.sh <provider>/<model>
 ```
 
-报告输出, 去掉私密信息.
-
-看实际发给模型的内容: 取消 `plugins` 下 `hook-logger` 的注释, 发一次请求, 看完再注释掉 (日志含提示词和文件内容).
+如果想看实际发给模型的内容, 在配置的 `plugins` 里启用 `hook-logger`, 发一次请求, 再运行下面的命令. 日志里有提示词和文件内容, 看完记得关掉.
 
 ```bash
 tail -n 1 ~/opencode-hook-output/session.http.request.jsonl
@@ -110,7 +148,7 @@ tail -n 1 ~/opencode-hook-output/session.http.request.jsonl
 
 ## 升级
 
-先停 `java-lsp` 和 `spring-lsp`. 没装的包从命令里去掉.
+先关掉 `java-lsp` 和 `spring-lsp`, 然后执行下面的命令, 没装过的包从里面删掉.
 
 ```bash
 opencode service stop
@@ -118,4 +156,4 @@ npm install -g --allow-scripts=@opencode/cli @opencode/cli@latest
 npm install -g @modelcontextprotocol/server-memory@latest @kealthas-dev/opencode-oracle-query@latest @kealthas-dev/opencode-mysql-query@latest @kealthas-dev/opencode-loki-query@latest @kealthas-dev/opencode-redis-query@latest @kealthas-dev/opencode-mcp-java-lsp@latest @kealthas-dev/opencode-mcp-spring-lsp@latest
 ```
 
-然后用新 zip 重新拷贝提示词文件 (第 2 步), 合并 `deploy/opencode.jsonc.example` 的改动.
+最后下载新的 zip, 按第 2 步重新复制两个提示词文件. `deploy/opencode.jsonc.example` 如果有改动, 手动合并到自己的配置里.

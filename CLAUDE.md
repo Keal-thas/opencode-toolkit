@@ -26,6 +26,7 @@ Single-person project used across multiple machines — these preferences are gi
 ### Docs & writing style
 
 - **Write reader-facing docs to answer "what's true now and what's next," not as a changelog.** Avoid dates unless they change what the reader should do; avoid "previously"/"renamed from"/session-log phrasing; link to one explanation instead of repeating it. Dated history belongs in `docs/lessons-learned.md`, `mcp-servers/TODO.md`, or similar. Audit checklist: [docs/doc-clarity-review.md](docs/doc-clarity-review.md).
+- **Write instructions the way a person would.** Plain full sentences, commands first, config shown as code blocks rather than packed into table cells. Both padded explanation and clipped note-style fragments read as machine-written.
 - **Don't manually wrap long lines in code, comments, or docs.**
 - **Don't hedge a generic host/platform capability with "validated on model X" when nothing about it is model-specific.** Reserve that qualifier for things that genuinely vary by model/provider (tool-call parsing, context limits, thinking tokens).
 
