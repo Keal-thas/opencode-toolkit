@@ -20,11 +20,7 @@ cp deploy/verifier-prompt.txt ~/.config/opencode/
 cp deploy/opencode.jsonc.example ~/.config/opencode/opencode.jsonc
 ```
 
-设置一个 Windows 用户环境变量, 让 opencode 不去下载模型目录. 它对所有启动方式都有效, 只在之后新开的终端里生效, 所以要重新打开 Git Bash.
-
-```bash
-setx OPENCODE_DISABLE_MODELS_FETCH 1
-```
+设置环境变量 `OPENCODE_DISABLE_MODELS_FETCH=1`, 让 opencode 不去下载模型目录.
 
 然后修改 `~/.config/opencode/opencode.jsonc` 里的这几处:
 
