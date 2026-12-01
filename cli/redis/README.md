@@ -53,7 +53,7 @@ Only `REDIS_HOST` is required; the port defaults to 6379. `config.example.json` 
 
 ## Installing it
 
-Published as `@kealthas-dev/opencode-redis-query`. `npm install -g @kealthas-dev/opencode-redis-query` puts `opencode-redis-query` on `PATH`; then create the account and write the config file. See SETUP.md step 12.
+Published as `@kealthas-dev/opencode-redis-query`. `npm install -g @kealthas-dev/opencode-redis-query` puts `opencode-redis-query` on `PATH`; then create the account and write the config file. See SETUP.md step 4.
 
 ## Status
 

@@ -4,7 +4,7 @@ A workspace for building on top of `opencode` (the CLI coding agent): a system-p
 
 The target machine is Windows + git-bash with no general internet access, only an internal npm mirror for packages. The repo reaches it as the zip attached to the latest [GitHub Release](https://github.com/Keal-thas/opencode-toolkit/releases/latest); deployment works from the extracted copy.
 
-- [SETUP.md](SETUP.md) — the deployment steps, written to be handed to an agent and executed one by one.
+- [SETUP.md](SETUP.md) ([中文](SETUP.zh.md)) — the deployment steps, written to be handed to an agent and executed one by one.
 - This README — what each part is and why it looks the way it does.
 - [CLAUDE.md](CLAUDE.md) — how to work on the repo. [TODO.md](TODO.md) — what is next.
 

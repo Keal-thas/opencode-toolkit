@@ -51,7 +51,7 @@ Only `LOKI_BASE_URL` (no trailing path) is required: Loki is commonly reachable 
 
 ## Installing it
 
-Published as `@kealthas-dev/opencode-loki-query`. `npm install -g @kealthas-dev/opencode-loki-query` puts `opencode-loki-query` on `PATH`; then write the config file. See SETUP.md step 7.
+Published as `@kealthas-dev/opencode-loki-query`. `npm install -g @kealthas-dev/opencode-loki-query` puts `opencode-loki-query` on `PATH`; then write the config file. See SETUP.md step 4.
 
 ## Status
 

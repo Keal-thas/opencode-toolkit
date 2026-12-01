@@ -31,7 +31,7 @@ if [ -n "$config_dir" ] && [ -f "$config_dir/system-prompt.txt" ]; then
   first_line=$(head -n 1 "$config_dir/system-prompt.txt" | tr -d '\r')
   if opencode debug agents 2>/dev/null | grep -qF -- "$first_line"; then ok "opencode debug agents shows it"; else bad "opencode debug agents does not show the installed prompt (SETUP.md step 2)"; fi
 else
-  bad "no system-prompt.txt in the config directory '${config_dir}' (SETUP.md step 1)"
+  bad "no system-prompt.txt in the config directory '${config_dir}' (SETUP.md step 2)"
 fi
 
 echo "== MCP servers"

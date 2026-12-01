@@ -4,7 +4,7 @@ See README.md for what this project does, TODO.md for what's next. This file is 
 
 ## Who this is for
 
-One person, working across several machines (a Mac for development, an offline Windows target). Technical: skip explaining standard tools. Habits carried to every machine, such as the `.local/` scratch directory, are stated unconditionally in `deploy/system-prompt.txt`; keep them when rewriting it. Chat is in Chinese, the repo is written in English, with ASCII punctuation even inside Chinese text. Notices structural rot quickly: duplicated config values, stale references, disorganized layouts, verbose prose.
+One person, working across several machines (a Mac for development, an offline Windows target). Technical: skip explaining standard tools. Habits carried to every machine, such as the `.local/` scratch directory, are stated unconditionally in `deploy/system-prompt.txt`; keep them when rewriting it. Chat is in Chinese, the repo is written in English (except `SETUP.zh.md`, the Chinese twin of `SETUP.md`: change both together), with ASCII punctuation even inside Chinese text. Notices structural rot quickly: duplicated config values, stale references, disorganized layouts, verbose prose.
 
 ## Preferences
 
@@ -33,7 +33,7 @@ Single-person project used across multiple machines — these preferences are gi
 
 ### Naming
 
-- **kebab-case everywhere, except the conventional entry files** (`README.md`, `CLAUDE.md`, `SETUP.md`, `TODO.md`).
+- **kebab-case everywhere, except the conventional entry files** (`README.md`, `CLAUDE.md`, `SETUP.md`, `SETUP.zh.md`, `TODO.md`).
 - **Don't repeat the directory's category in a file name** (`docker/notes.md`, not `docker/docker-notes.md`), and don't use ordinal prefixes unless the order is the point.
 - **One word, one meaning.** `verifier` is the read-only reviewer subagent in `deploy/opencode.jsonc.example`.
 - **npm packages are `@kealthas-dev/opencode-<plugin>`, `@kealthas-dev/opencode-mcp-<server>` and `@kealthas-dev/opencode-<name>-query` (the commands in `cli/`); config lives in `~/.config/kealthas-dev/<package>/`; the env var is `<NAME>_CONFIG_ENV`.** The package name is part of the config path, so a rename is a deployment change, not just a repo change.

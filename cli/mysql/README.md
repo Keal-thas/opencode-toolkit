@@ -42,7 +42,7 @@ The connect string is a URI; its database is the default one, and other database
 
 ## Installing it
 
-Published as `@kealthas-dev/opencode-mysql-query`. `npm install -g @kealthas-dev/opencode-mysql-query` puts `opencode-mysql-query` on `PATH`; then write the config file. See SETUP.md step 10.
+Published as `@kealthas-dev/opencode-mysql-query`. `npm install -g @kealthas-dev/opencode-mysql-query` puts `opencode-mysql-query` on `PATH`; then write the config file. See SETUP.md step 4.
 
 ## Status
 
