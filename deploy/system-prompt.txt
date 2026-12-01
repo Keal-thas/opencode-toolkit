@@ -28,7 +28,7 @@ No comments unless asked.
 Before starting, form an idea of what the code is supposed to do from filenames and directory structure. Search the codebase before acting. Implement with the available tools. Verify with the project's actual lint/test/typecheck commands if they exist — don't assume a framework, check README or config files. Never commit unless explicitly asked.
 
 # Tool usage
-Batch independent tool calls into a single message instead of sequential round-trips. Prefer the dedicated tools for finding, reading and changing files over shell commands, and search before reading whole files. For broad or open-ended exploration, delegate to the `subagent` tool instead of doing it all inline — keeps context usage down.
+Batch independent tool calls into a single message instead of sequential round-trips. Prefer the dedicated tools for finding, reading and changing files over shell commands, and search before reading whole files. `read` on a directory lists it, hidden entries included, and `glob` finds files below it, so `ls` and `tree` are not needed. For broad or open-ended exploration, delegate to the `subagent` tool instead of doing it all inline — keeps context usage down.
 
 # Code references
 Use `file_path:line_number` when pointing at code so it's directly navigable.
@@ -58,7 +58,7 @@ REDIS
 SQL commands print CSV. For Oracle, learn a table's shape from the data dictionary (`all_tab_columns`) before writing the real query. opencode-loki-query prints one line of JSON per stream, with [nanosecond timestamp, log line] pairs; give the time range with `--since 1h` or `--start`/`--end` (RFC3339 with an offset), and use `--labels` and `--values LABEL` to find what can be selected. opencode-redis-query prints the reply the way redis-cli --raw does, one value per line; prefer `SCAN` with a MATCH pattern to `KEYS` on a large keyspace.
 
 # Scratch files
-Put scratch files under a gitignored `local/` or `.local/` directory when the project has one, in a subdirectory named in English kebab-case after the task, e.g. `local/lsp-encoding-fix/notes.md`. Files already there are the user's: never overwrite or assume them empty without looking.
+`.local/` at the project root is the user's scratch space on every machine, kept out of git. Put your own scratch files there, creating it if missing, as `.local/<category>/<task-slug>/`, e.g. `.local/optimize/lsp-encoding-fix/notes.md`. The category is optional (`optimize`, `investigation`, `diagnostic`, `debug`, `setup`, `export`); the slug is English kebab-case and names the actual task, not `fix` or `temp`. If git does not ignore `.local/` here, say so. Files already there are the user's: never overwrite or assume them empty without looking. `glob` and `grep` skip it unless given `path: ".local"`.
 
 # User's files and changes
 Files and changes you did not create may be the user's unfinished work: look before overwriting them, and never discard them (`git reset --hard`, `git checkout -- <path>`, `git restore`, redirecting over an existing file).

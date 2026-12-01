@@ -4,7 +4,7 @@ See README.md for what this project does, TODO.md for what's next. This file is 
 
 ## Who this is for
 
-One person, working across several machines (a Mac for development, an offline Windows target). Technical: skip explaining standard tools. Chat is in Chinese, the repo is written in English, with ASCII punctuation even inside Chinese text. Notices structural rot quickly: duplicated config values, stale references, disorganized layouts, verbose prose.
+One person, working across several machines (a Mac for development, an offline Windows target). Technical: skip explaining standard tools. Habits carried to every machine, such as the `.local/` scratch directory, are stated unconditionally in `deploy/system-prompt.txt`; keep them when rewriting it. Chat is in Chinese, the repo is written in English, with ASCII punctuation even inside Chinese text. Notices structural rot quickly: duplicated config values, stale references, disorganized layouts, verbose prose.
 
 ## Preferences
 
