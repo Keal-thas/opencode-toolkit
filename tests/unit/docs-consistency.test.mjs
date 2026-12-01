@@ -119,3 +119,12 @@ test("'In deploy/opencode.jsonc.example' columns match the example config", () =
     assert.equal(row[2], actual, `plugin ${name}`);
   }
 });
+
+test("SETUP.zh.md mirrors SETUP.md: same sections and commands, ASCII punctuation", () => {
+  const [en, zh] = ["SETUP.md", "SETUP.zh.md"].map(read);
+  const blocks = (text) => text.match(/```[\s\S]*?```/g);
+  const sections = (text) => text.split("\n").filter((l) => l.startsWith("## ")).length;
+  assert.deepEqual(blocks(zh), blocks(en));
+  assert.equal(sections(zh), sections(en));
+  assert.doesNotMatch(zh, /[\u3000-\u303f\uff00-\uffef\u2018-\u201d]/);
+});

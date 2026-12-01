@@ -75,7 +75,7 @@ The connection settings are read from a file, not environment variables, at a fi
 
 ## Installing it
 
-Published as `@kealthas-dev/opencode-oracle-query`. Install it globally, which puts `opencode-oracle-query` on `PATH`, and write the config file. See SETUP.md step 6.
+Published as `@kealthas-dev/opencode-oracle-query`. Install it globally, which puts `opencode-oracle-query` on `PATH`, and write the config file. See SETUP.md step 4.
 
 ```bash
 npm install -g @kealthas-dev/opencode-oracle-query

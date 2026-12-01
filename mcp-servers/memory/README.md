@@ -6,9 +6,9 @@ opencode has no cross-session memory of its own: `AGENTS.md`/`instructions` are 
 
 ## Wiring
 
-- `deploy/opencode.jsonc.example`'s `mcp.servers.memory` entry, `type: "local"`: opencode spawns `mcp-server-memory` itself, installed once with `npm install -g @modelcontextprotocol/server-memory` (SETUP.md step 11). Unlike oracle/loki it needs no separately-supervised process.
+- `deploy/opencode.jsonc.example`'s `mcp.servers.memory` entry, `type: "local"`: opencode spawns `mcp-server-memory` itself, installed once with `npm install -g @modelcontextprotocol/server-memory` (SETUP.md step 3). It needs no separately started process.
 - `deploy/system-prompt.txt`'s `# Memory` section tells the model when to read and write. Without it the tools exist but nothing prompts the model to use them.
-- `MEMORY_FILE_PATH` points at `$CONFIG_DIR/memory.jsonl`.
+- `MEMORY_FILE_PATH` points at `memory.jsonl` in opencode's config directory: the package's own default is inside its install directory, which an upgrade replaces.
 
 ## Why this and not RAG
 
@@ -22,4 +22,4 @@ This covers small structured memory (preferences, project facts, decisions). Sea
 
 ## Tests
 
-`tests/integration/mcp-memory/memory.test.mjs` spawns the real package over stdio like opencode does and drives it with a real MCP client: tool listing, a `create_entities`/`search_nodes` round trip, and `MEMORY_FILE_PATH` being written. It verifies the upstream package, not the target machine (global install on `PATH`, the real model's tool-calling) — both flagged in SETUP.md's "Report back".
+`tests/integration/mcp-memory/memory.test.mjs` spawns the real package over stdio like opencode does and drives it with a real MCP client: tool listing, a `create_entities`/`search_nodes` round trip, and `MEMORY_FILE_PATH` being written. It verifies the upstream package, not the target machine (global install on `PATH`, the real model's tool-calling) .

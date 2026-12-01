@@ -72,7 +72,7 @@
       ]
     }
   },
-  // Opt-in plugins, see SETUP.md step 5. "@latest" makes opencode check for newer versions; a bare name stays on the first one installed.
+  // Opt-in plugins, see SETUP.md step 6. "@latest" makes opencode check for newer versions; a bare name stays on the first one installed.
   "plugins": [
     // Logs every hook as JSONL under ~/opencode-hook-output/, including the request actually sent to the model.
     // "@kealthas-dev/opencode-hook-logger@latest"
@@ -99,7 +99,8 @@
       "memory": {
         "type": "local",
         "command": ["mcp-server-memory"],
-        "codemode": false
+        "codemode": false,
+        "environment": { "MEMORY_FILE_PATH": "REPLACE_WITH_CONFIG_DIR/memory.jsonl" }
       }
     }
   }

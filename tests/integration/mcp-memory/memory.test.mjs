@@ -1,6 +1,6 @@
 // Verifies the official @modelcontextprotocol/server-memory package (not
 // our own code) actually installs and behaves as documented, since
-// deploy/opencode.jsonc.example + SETUP.md step 8 wire it in sight-unseen
+// deploy/opencode.jsonc.example + SETUP.md step 3 wire it in sight-unseen
 // from its README - see mcp-servers/memory/README.md.
 //
 // Spawns the real installed package over stdio, the same way opencode
@@ -79,7 +79,7 @@ test("create_entities -> search_nodes round-trips, and MEMORY_FILE_PATH is actua
   const foundText = found.content?.map((c) => c.text).join("\n") ?? "";
   assert.match(foundText, /Franco/, "search_nodes should find the entity by an observation substring");
 
-  // Not the package's own in-memory state - the actual file SETUP.md step 8
+  // Not the package's own in-memory state - the actual file SETUP.md step 2
   // points MEMORY_FILE_PATH at, since that's the thing that has to survive
   // across opencode restarts on the real target machine.
   const onDisk = await readFile(memoryFilePath, "utf-8");
