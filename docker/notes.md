@@ -59,7 +59,7 @@ The image always installs the newest `@opencode/cli` (`@latest` in the `Dockerfi
 
 ## Database test instances, for exercising cli/
 
-Each database is a shared fixture in its own compose file and fixed project name (`opencode-toolkit-<name>`), apart from the per-worktree `docker-compose.yml`: it is read-mostly, and a copy per worktree would exhaust memory (`oracle` alone uses about 2 GiB). Start the ones you need; they stay up across worktrees and `run --rm` sessions.
+Each database is a shared fixture in its own compose file and fixed project name (`opencode-toolkit-<name>`), apart from the per-worktree `docker-compose.yml`: it is read-mostly, and a copy per worktree would exhaust memory (`oracle` alone uses about 2 GiB). Start the ones you need; they stay up across worktrees and `run --rm` sessions, so stop them once the tests are done: `docker stop opencode-toolkit-<name>-test` frees the memory and keeps the data volume. `oracle` is the heavy one, pinned near its 1 GiB limit.
 
 ```sh
 docker compose -f docker/docker-compose.<name>.yml up -d --wait
